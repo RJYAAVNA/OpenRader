@@ -1,0 +1,11 @@
+/.idea/
+/.vscode/
+/.tools/
+/.DS_Store
+/backend/target/
+/frontend/.next/
+/frontend/node_modules/
+/frontend/out/
+*.log
+.env
+.env.local
