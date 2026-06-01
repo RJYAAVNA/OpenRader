@@ -9,3 +9,5 @@ spring:
       ddl-auto: update
   flyway:
     enabled: false
+  quartz:
+    auto-startup: false

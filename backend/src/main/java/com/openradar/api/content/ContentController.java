@@ -2,6 +2,7 @@ package com.openradar.api.content;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,7 @@ public class ContentController {
     }
 
     @GetMapping("/contents")
+    @Transactional(readOnly = true)
     public Page<ContentResponse> contents(
             @RequestParam(required = false) ContentCategory category,
             @RequestParam(required = false) String q,
