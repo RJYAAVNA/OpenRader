@@ -61,3 +61,31 @@ GET    /api/recommendations/anti-cocoon
 - 全量信息流必须保留，不能因为推荐或 AI 判断隐藏内容。
 - 推荐和机会卡片只是排序与分析视图。
 - AI 输出必须可回溯到原始内容来源。
+
+
+Phase1
+RSS聚合
+
+Phase2
+AI标签
+
+Phase3
+兴趣画像
+
+Phase4
+今日雷达
+
+Phase5
+周报
+
+Phase6
+趋势识别
+
+Phase7
+机会分类
+
+Phase8
+机会匹配
+
+Phase9
+机会图谱
