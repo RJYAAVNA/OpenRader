@@ -5,6 +5,7 @@
 /logs/
 /.DS_Store
 /backend/target/
+/backend/data/
 /frontend/.next/
 /frontend/node_modules/
 /frontend/out/

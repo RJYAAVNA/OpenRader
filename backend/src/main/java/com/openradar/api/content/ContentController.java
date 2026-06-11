@@ -24,13 +24,14 @@ public class ContentController {
     @Transactional(readOnly = true)
     public Page<ContentResponse> contents(
             @RequestParam(required = false) ContentCategory category,
+            @RequestParam(required = false) Long sourceId,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         int safeSize = Math.min(Math.max(size, 1), 100);
         String query = q == null || q.isBlank() ? null : q.trim();
-        return contentRepository.search(category, query, PageRequest.of(Math.max(page, 0), safeSize))
+        return contentRepository.search(category, sourceId, query, PageRequest.of(Math.max(page, 0), safeSize))
                 .map(ContentResponse::from);
     }
 

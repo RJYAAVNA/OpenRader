@@ -107,6 +107,9 @@ public class OpportunityEngine {
         opportunity.setTitle(title);
         opportunity.setCategory(category);
         opportunity.setSourceCount(sourceNames.size());
+        opportunity.setSources(items.stream()
+                .map(ContentItem::getSource)
+                .collect(Collectors.toCollection(java.util.LinkedHashSet::new)));
         opportunity.setConfidence(Math.min(95, 55 + items.size() * 8 + sourceNames.size() * 6));
         opportunity.setReason(reason(title, items.size(), sourceNames));
         return opportunity;
@@ -114,7 +117,7 @@ public class OpportunityEngine {
 
     private String reason(String title, int itemCount, Set<String> sourceNames) {
         String sources = sourceNames.stream().sorted().limit(4).collect(Collectors.joining("、"));
-        return "过去24小时内 " + itemCount + " 篇内容出现相关信号，来源包括 " + sources + "。规则引擎判断「" + title + "」值得进入今日机会雷达。";
+        return "过去24小时内发现 " + itemCount + " 条相关信号，覆盖 " + sourceNames.size() + " 个独立来源（" + sources + "）。建议先核验需求与时效，再决定是否投入跟进。";
     }
 
     private boolean containsAny(String text, String... tokens) {

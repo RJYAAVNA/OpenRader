@@ -21,7 +21,7 @@ public class ContentClassifier {
         if (containsAny(text, "shopify", "amazon", "跨境", "ecommerce", "e-commerce", "电商")) {
             return ContentCategory.CROSS_BORDER_ECOMMERCE;
         }
-        if (containsAny(text, "career", "job", "hiring", "招聘", "简历", "职业")) {
+        if (containsAny(text, "career", "job", "hiring", "招聘", "岗位", "职业")) {
             return ContentCategory.CAREER;
         }
         if (containsAny(text, "english", "ielts", "toefl", "英语", "口语")) {
@@ -61,7 +61,46 @@ public class ContentClassifier {
             return "";
         }
         String compact = body.replaceAll("\\s+", " ").trim();
-        return compact.length() <= 180 ? compact : compact.substring(0, 180) + "...";
+        String[] sentences = compact.split("(?<=[。！？.!?])");
+        StringBuilder summary = new StringBuilder();
+        for (String sentence : sentences) {
+            if (summary.length() + sentence.length() > 220) {
+                break;
+            }
+            summary.append(sentence);
+            if (summary.length() >= 90) {
+                break;
+            }
+        }
+        return summary.isEmpty() ? limit(compact, 220) : summary.toString();
+    }
+
+    public String actionAdvice(String title, String body, ContentCategory category, OpportunityType type) {
+        String text = normalize(title + " " + body);
+        if (containsAny(text, "发布", "launch", "开源", "open source", "api", "sdk")) {
+            return "建议：评估它能否接入现有工作流，选一个真实任务做低成本验证，并记录效率变化。";
+        }
+        if (containsAny(text, "招聘", "hiring", "job", "岗位")) {
+            return "建议：提取岗位要求与能力缺口；若方向匹配，整理作品与经历后再决定是否跟进。";
+        }
+        if (containsAny(text, "融资", "investment", "ipo", "上市", "收购")) {
+            return "建议：把它视为行业热度信号，继续核验商业模式、竞争格局与风险，不作为单独决策依据。";
+        }
+        return switch (category) {
+            case AI -> "建议：判断它解决的是演示型需求还是真实痛点，优先寻找一周内可验证的应用场景。";
+            case SAAS -> "建议：关注目标用户、付费意愿与替代方案，先访谈再考虑产品化。";
+            case GO_GLOBAL -> "建议：核对目标市场、渠道和合规成本，再评估进入窗口。";
+            case CROSS_BORDER_ECOMMERCE -> "建议：重点验证品类增速、供应链稳定性和获客成本。";
+            case CAREER -> "建议：对照自身能力与岗位需求，形成具体的补齐计划。";
+            case INVESTMENT -> "建议：核验来源与风险，把该信息放入更长周期的数据中观察。";
+            default -> type == OpportunityType.LEARNING
+                    ? "建议：判断内容是否能补足当前能力缺口，安排一次短时实践。"
+                    : "建议：先判断它与你当前目标的相关性，再决定是否深入阅读或行动。";
+        };
+    }
+
+    private String limit(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max) + "...";
     }
 
     public String keywords(String title, String body) {

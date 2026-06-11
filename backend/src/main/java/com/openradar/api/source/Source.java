@@ -27,6 +27,9 @@ public class Source {
     @Column(nullable = false, length = 80)
     private String category;
 
+    @Column(nullable = false, length = 80)
+    private String groupName = "未分类";
+
     @Column(nullable = false)
     private boolean enabled = true;
 
@@ -74,6 +77,14 @@ public class Source {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public String getGroupName() {
+        return groupName;
+    }
+
+    public void setGroupName(String groupName) {
+        this.groupName = groupName;
     }
 
     public boolean isEnabled() {

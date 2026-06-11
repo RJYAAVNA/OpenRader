@@ -1,4 +1,4 @@
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api").replace(/\/$/, "");
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -27,6 +27,7 @@ export type Source = {
   name: string;
   url: string;
   category: string;
+  groupName: string;
   enabled: boolean;
 };
 
@@ -62,6 +63,7 @@ export type Opportunity = {
   categoryLabel: string;
   confidence: number;
   sourceCount: number;
+  sources: Array<{ id: number; name: string }>;
   createdAt: string;
 };
 
@@ -86,9 +88,16 @@ export const api = {
   updateSource: (id: number, source: Omit<Source, "id">) =>
     request<Source>(`/sources/${id}`, { method: "PUT", body: JSON.stringify(source) }),
   deleteSource: (id: number) => request<void>(`/sources/${id}`, { method: "DELETE" }),
-  fetchAll: () => request<FetchResult>("/crawler/fetch", { method: "POST" }),
   generateOpportunities: () => request<Opportunity[]>("/opportunities/generate", { method: "POST" }),
   opportunities: () => request<Opportunity[]>("/opportunities/today"),
-  contents: () => request<Page<ContentItem>>("/contents?size=50"),
+  contents: (options: { page?: number; size?: number; category?: string; sourceId?: number } = {}) => {
+    const params = new URLSearchParams({
+      page: String(options.page ?? 0),
+      size: String(options.size ?? 10)
+    });
+    if (options.category) params.set("category", options.category);
+    if (options.sourceId) params.set("sourceId", String(options.sourceId));
+    return request<Page<ContentItem>>(`/contents?${params.toString()}`);
+  },
   recommendations: () => request<Recommendation[]>("/recommendations/anti-cocoon")
 };

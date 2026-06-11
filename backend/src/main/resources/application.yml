@@ -26,3 +26,8 @@ openradar:
     allowed-origins: ${OPENRADAR_CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
   crawler:
     cron: ${OPENRADAR_CRAWLER_CRON:0 0/30 * * * ?}
+  rss:
+    connect-timeout-millis: ${OPENRADAR_RSS_CONNECT_TIMEOUT_MILLIS:5000}
+    read-timeout-millis: ${OPENRADAR_RSS_READ_TIMEOUT_MILLIS:15000}
+    user-agent: ${OPENRADAR_RSS_USER_AGENT:OpenRadarBot/0.1}
+    scheduler-cron: ${OPENRADAR_RSS_SCHEDULER_CRON:0 0/30 * * * ?}

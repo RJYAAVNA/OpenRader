@@ -7,6 +7,7 @@ public record SourceResponse(
         String name,
         String url,
         String category,
+        String groupName,
         boolean enabled,
         Instant createdAt,
         Instant updatedAt
@@ -17,6 +18,7 @@ public record SourceResponse(
                 source.getName(),
                 source.getUrl(),
                 source.getCategory(),
+                source.getGroupName(),
                 source.isEnabled(),
                 source.getCreatedAt(),
                 source.getUpdatedAt()

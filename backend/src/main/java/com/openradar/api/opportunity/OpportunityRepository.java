@@ -9,4 +9,6 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long> 
     List<Opportunity> findByCreatedAtGreaterThanEqualOrderByConfidenceDescCreatedAtDesc(Instant since);
 
     void deleteByCreatedAtGreaterThanEqual(Instant since);
+
+    List<Opportunity> findAllBySources_Id(Long sourceId);
 }

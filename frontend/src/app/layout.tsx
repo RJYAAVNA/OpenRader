@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "OpenRadar",
-  description: "Personal opportunity radar with full information flow"
+  description: "个人机会雷达与全量信息流"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

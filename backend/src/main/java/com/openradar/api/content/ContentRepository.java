@@ -15,14 +15,17 @@ public interface ContentRepository extends JpaRepository<ContentItem, Long> {
 
     boolean existsByUrl(String url);
 
+    void deleteBySource(com.openradar.api.source.Source source);
+
     @Query("""
             select c from ContentItem c
             where (:category is null or c.category = :category)
+              and (:sourceId is null or c.source.id = :sourceId)
               and (:query is null or lower(c.title) like lower(concat('%', :query, '%'))
                 or lower(c.content) like lower(concat('%', :query, '%')))
             order by coalesce(c.publishTime, c.createdAt) desc
             """)
-    Page<ContentItem> search(@Param("category") ContentCategory category, @Param("query") String query, Pageable pageable);
+    Page<ContentItem> search(@Param("category") ContentCategory category, @Param("sourceId") Long sourceId, @Param("query") String query, Pageable pageable);
 
     @Query("""
             select c from ContentItem c

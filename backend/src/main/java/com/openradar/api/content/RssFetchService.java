@@ -83,16 +83,8 @@ public class RssFetchService {
         item.setKeywords(classifier.keywords(title, body));
         item.setCategory(classifier.classify(title, body, source.getCategory()));
         item.setOpportunityType(classifier.opportunityType(title, body));
-        item.setOpportunityReason(buildOpportunityReason(title, body));
+        item.setOpportunityReason(classifier.actionAdvice(title, body, item.getCategory(), item.getOpportunityType()));
         return item;
-    }
-
-    private String buildOpportunityReason(String title, String body) {
-        String text = (title + " " + body).replaceAll("\\s+", " ").trim();
-        if (text.length() > 140) {
-            text = text.substring(0, 140) + "...";
-        }
-        return "该内容出现可行动信号：" + text;
     }
 
     private String resolveUrl(SyndEntry entry) {

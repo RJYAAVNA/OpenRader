@@ -3,6 +3,8 @@ package com.openradar.api.opportunity;
 import com.openradar.api.content.ContentCategory;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 
 public record OpportunityResponse(
         Long id,
@@ -12,6 +14,7 @@ public record OpportunityResponse(
         String categoryLabel,
         int confidence,
         int sourceCount,
+        List<OpportunitySourceResponse> sources,
         Instant createdAt
 ) {
     static OpportunityResponse from(Opportunity opportunity) {
@@ -23,6 +26,10 @@ public record OpportunityResponse(
                 opportunity.getCategory().getLabel(),
                 opportunity.getConfidence(),
                 opportunity.getSourceCount(),
+                opportunity.getSources().stream()
+                        .map(source -> new OpportunitySourceResponse(source.getId(), source.getName()))
+                        .sorted(Comparator.comparing(OpportunitySourceResponse::name))
+                        .toList(),
                 opportunity.getCreatedAt()
         );
     }
