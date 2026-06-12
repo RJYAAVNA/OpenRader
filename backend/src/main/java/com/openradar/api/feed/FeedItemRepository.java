@@ -1,6 +1,7 @@
 package com.openradar.api.feed;
 
 import com.openradar.api.feed.tag.FeedItemTag;
+import com.openradar.api.feed.summary.FeedItemAiResult;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -32,4 +33,13 @@ public interface FeedItemRepository extends JpaRepository<FeedItem, Long>, JpaSp
             order by i.publishedAt desc, i.id desc
             """)
     List<FeedItem> findUntaggedRecent(@Param("since") Instant since, Pageable pageable);
+
+    @EntityGraph(attributePaths = "source")
+    @Query("""
+            select i from FeedItem i
+            where i.deleted = 0 and i.publishedAt >= :since
+              and not exists (select r.id from FeedItemAiResult r where r.item.id = i.id and r.deleted = 0)
+            order by i.publishedAt desc, i.id desc
+            """)
+    List<FeedItem> findWithoutAiSummary(@Param("since") Instant since, Pageable pageable);
 }

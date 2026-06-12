@@ -3,6 +3,8 @@ package com.openradar.api.feed;
 import com.openradar.api.feed.dto.FeedItemResponse;
 import com.openradar.api.feed.tag.FeedItemTagRepository;
 import com.openradar.api.feed.tag.dto.FeedItemTagSummary;
+import com.openradar.api.feed.summary.FeedItemAiResultRepository;
+import com.openradar.api.feed.summary.dto.FeedItemAiSummary;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -24,10 +26,13 @@ import java.util.stream.Collectors;
 public class FeedItemService {
     private final FeedItemRepository repository;
     private final FeedItemTagRepository tagRepository;
+    private final FeedItemAiResultRepository aiResultRepository;
 
-    public FeedItemService(FeedItemRepository repository, FeedItemTagRepository tagRepository) {
+    public FeedItemService(FeedItemRepository repository, FeedItemTagRepository tagRepository,
+                           FeedItemAiResultRepository aiResultRepository) {
         this.repository = repository;
         this.tagRepository = tagRepository;
+        this.aiResultRepository = aiResultRepository;
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +69,9 @@ public class FeedItemService {
 
         Page<FeedItem> page = repository.findAll(spec, pageable);
         Map<Long, FeedItemTagSummary> summaries = summaries(page.getContent());
+        Map<Long, FeedItemAiSummary> aiSummaries = aiSummaries(page.getContent());
         List<FeedItemResponse> responses = page.getContent().stream()
-                .map(item -> FeedItemResponse.from(item, summaries.get(item.getId()))).toList();
+                .map(item -> FeedItemResponse.from(item, summaries.get(item.getId()), aiSummaries.get(item.getId()))).toList();
         return new PageImpl<>(responses, pageable, page.getTotalElements());
     }
 
@@ -90,7 +96,7 @@ public class FeedItemService {
     }
 
     private FeedItemResponse response(FeedItem item) {
-        return FeedItemResponse.from(item, summaries(List.of(item)).get(item.getId()));
+        return FeedItemResponse.from(item, summaries(List.of(item)).get(item.getId()), aiSummaries(List.of(item)).get(item.getId()));
     }
 
     private FeedItem getEntity(Long id) {
@@ -103,6 +109,14 @@ public class FeedItemService {
         Map<Long, FeedItemTagSummary> result = new HashMap<>();
         tagRepository.findByItemIdInAndDeleted(items.stream().map(FeedItem::getId).toList(), 0)
                 .forEach(tag -> result.put(tag.getItem().getId(), FeedItemTagSummary.from(tag)));
+        return result;
+    }
+
+    private Map<Long, FeedItemAiSummary> aiSummaries(List<FeedItem> items) {
+        if (items.isEmpty()) return Map.of();
+        Map<Long, FeedItemAiSummary> result = new HashMap<>();
+        aiResultRepository.findByItemIdInAndDeleted(items.stream().map(FeedItem::getId).toList(), 0)
+                .forEach(aiResult -> result.put(aiResult.getItem().getId(), FeedItemAiSummary.from(aiResult)));
         return result;
     }
 

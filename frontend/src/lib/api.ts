@@ -73,6 +73,11 @@ export type FeedTagSummary = {
   tagStatus: number;
 };
 
+export type FeedAiSummary = {
+  summary?: string;
+  status: number;
+};
+
 export type FeedArticle = {
   id: number;
   sourceId: number;
@@ -88,11 +93,13 @@ export type FeedArticle = {
   favoriteStatus: number;
   createdAt: string;
   tags?: FeedTagSummary | null;
+  aiSummary?: FeedAiSummary | null;
 };
 
 export type TagCount = { tag: string; count: number };
 export type TagStats = { topicTags: TagCount[]; domainTags: TagCount[]; intentTags: TagCount[] };
 export type BatchTagResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
+export type BatchSummaryResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
 
 export type Opportunity = {
   id: number;
@@ -161,5 +168,9 @@ export const api = {
     request<FeedTagSummary>(`/feed-items/${id}/tag?force=${force}`, { method: "POST" }),
   batchTagItems: (limit = 10) =>
     request<BatchTagResult>("/feed-items/tags/batch", { method: "POST", body: JSON.stringify({ limit }) }),
-  tagStats: () => request<TagStats>("/feed-items/tags/stats")
+  tagStats: () => request<TagStats>("/feed-items/tags/stats"),
+  summarizeItem: (id: number, force = false) =>
+    request<FeedAiSummary>(`/feed-items/${id}/summary?force=${force}`, { method: "POST" }),
+  batchSummarizeItems: (limit = 10) =>
+    request<BatchSummaryResult>("/feed-items/summaries/batch", { method: "POST", body: JSON.stringify({ limit }) })
 };

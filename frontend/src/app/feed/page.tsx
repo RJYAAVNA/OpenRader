@@ -24,7 +24,9 @@ export default function FeedPage() {
     return Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
   });
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [summaryBusyId, setSummaryBusyId] = useState<number | null>(null);
   const [batching, setBatching] = useState(false);
+  const [summaryBatching, setSummaryBatching] = useState(false);
   const [status, setStatus] = useState("AI 标签默认关闭，可配置环境变量后启用");
 
   const load = useCallback(async () => {
@@ -85,6 +87,32 @@ export default function FeedPage() {
     }
   }
 
+  async function summarizeItem(item: FeedArticle, force: boolean) {
+    setSummaryBusyId(item.id);
+    try {
+      await api.summarizeItem(item.id, force);
+      setStatus(force ? "文章摘要已重新生成" : "文章摘要已生成");
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "AI 摘要处理失败");
+    } finally {
+      setSummaryBusyId(null);
+    }
+  }
+
+  async function batchSummarize() {
+    setSummaryBatching(true);
+    try {
+      const result = await api.batchSummarizeItems(10);
+      setStatus(`摘要批量完成：成功 ${result.successCount}，失败 ${result.failedCount}`);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "摘要批量处理失败");
+    } finally {
+      setSummaryBatching(false);
+    }
+  }
+
   return (
     <main className="app-shell">
       <AppHeader eyebrow="OPENRADAR / AI TAGGED STREAM" title="AI 标签信息流" description="把 RSS 文章转成可筛选的结构化标签。" />
@@ -97,8 +125,11 @@ export default function FeedPage() {
           <label>最低重要度<select value={minImportance} onChange={(event) => { setMinImportance(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
           <label>最低质量<select value={minQuality} onChange={(event) => { setMinQuality(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
         </div>
-        <button className="batch-tag-button" type="button" disabled={batching} onClick={batchTag}>{batching ? "批量处理中..." : "批量处理未打标签文章"}</button>
-        <div className="feed-list">{items.map(item => <AiFeedCard item={item} busy={busyId === item.id} onTag={(force) => void tagItem(item, force)} key={item.id} />)}</div>
+        <div className="batch-actions">
+          <button className="batch-tag-button" type="button" disabled={batching} onClick={batchTag}>{batching ? "批量处理中..." : "批量处理未打标签文章"}</button>
+          <button className="batch-tag-button" type="button" disabled={summaryBatching} onClick={batchSummarize}>{summaryBatching ? "批量处理中..." : "批量生成未摘要文章"}</button>
+        </div>
+        <div className="feed-list">{items.map(item => <AiFeedCard item={item} tagBusy={busyId === item.id} summaryBusy={summaryBusyId === item.id} onTag={(force) => void tagItem(item, force)} onSummary={(force) => void summarizeItem(item, force)} key={item.id} />)}</div>
         {items.length === 0 ? <div className="empty-state">当前筛选条件下暂无 RSS 文章</div> : null}
         <nav className="pagination" aria-label="信息流分页">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>

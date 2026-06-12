@@ -53,9 +53,15 @@ POST /api/feed-items/tags/batch
 GET  /api/feed-items/{id}/tag
 GET  /api/feed-items/tags/stats
 GET  /api/feed-items?topicTag=AI&minImportanceScore=4
+
+POST /api/feed-items/{id}/summary
+POST /api/feed-items/{id}/summary?force=true
+POST /api/feed-items/summaries/batch
+GET  /api/feed-items/{id}/summary
 ```
 
-See `backend/docs/RSS_MVP_TEST.md` and `backend/docs/AI_TAG_TEST.md` for configuration, curl examples, and verification.
+See `backend/docs/RSS_MVP_TEST.md`, `backend/docs/AI_TAG_TEST.md`, and `backend/docs/AI_SUMMARY_TEST.md`
+for configuration, curl examples, and verification.
 
 ## Validation
 
