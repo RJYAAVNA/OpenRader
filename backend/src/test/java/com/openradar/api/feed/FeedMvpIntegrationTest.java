@@ -4,6 +4,7 @@ import com.openradar.api.feed.dto.FeedItemResponse;
 import com.openradar.api.feed.dto.FeedSourceCreateRequest;
 import com.openradar.api.feed.dto.FeedSourceResponse;
 import com.openradar.api.feed.dto.FetchResult;
+import com.openradar.api.feed.favorite.FeedItemFavoriteRepository;
 import com.rometools.rome.feed.synd.SyndContentImpl;
 import com.rometools.rome.feed.synd.SyndEntryImpl;
 import com.rometools.rome.feed.synd.SyndFeed;
@@ -37,6 +38,8 @@ class FeedMvpIntegrationTest {
     private RssFetchService fetchService;
     @Autowired
     private FeedItemService itemService;
+    @Autowired
+    private FeedItemFavoriteRepository favoriteRepository;
     @MockBean
     private RssFeedClient feedClient;
 
@@ -60,6 +63,10 @@ class FeedMvpIntegrationTest {
                 .getContent().getFirst();
         assertThat(itemService.setReadStatus(item.id(), 1).readStatus()).isEqualTo(1);
         assertThat(itemService.setFavoriteStatus(item.id(), 1).favoriteStatus()).isEqualTo(1);
+        assertThat(favoriteRepository.countByItemId(item.id())).isEqualTo(1);
+        assertThat(itemService.list(null, null, null, 1, null, null, 1, 20)).hasSize(1);
+        assertThat(itemService.setFavoriteStatus(item.id(), 0).favoriteStatus()).isZero();
+        assertThat(favoriteRepository.countByItemId(item.id())).isZero();
     }
 
     private SyndFeed feed() {

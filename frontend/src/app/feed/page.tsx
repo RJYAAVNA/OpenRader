@@ -21,12 +21,14 @@ export default function FeedPage() {
   const [minImportance, setMinImportance] = useState(0);
   const [minQuality, setMinQuality] = useState(0);
   const [category, setCategory] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sourceId] = useState<number | undefined>(() => {
     if (typeof window === "undefined") return undefined;
     return Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
   });
   const [busyId, setBusyId] = useState<number | null>(null);
   const [summaryBusyId, setSummaryBusyId] = useState<number | null>(null);
+  const [favoriteBusyId, setFavoriteBusyId] = useState<number | null>(null);
   const [batching, setBatching] = useState(false);
   const [summaryBatching, setSummaryBatching] = useState(false);
   const [status, setStatus] = useState("AI 标签默认关闭，可配置环境变量后启用");
@@ -36,11 +38,12 @@ export default function FeedPage() {
       pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
       , category: category || undefined
+      , favoriteStatus: favoritesOnly ? 1 : undefined
     });
     setItems(result.content);
     setTotalPages(result.totalPages);
     setTotalElements(result.totalElements);
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly]);
 
   const loadStats = useCallback(async () => setStats(await api.tagStats()), []);
 
@@ -49,12 +52,13 @@ export default function FeedPage() {
       pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
       , category: category || undefined
+      , favoriteStatus: favoritesOnly ? 1 : undefined
     }).then((result) => {
       setItems(result.content);
       setTotalPages(result.totalPages);
       setTotalElements(result.totalElements);
     }).catch((error: Error) => setStatus(error.message));
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly]);
 
   useEffect(() => {
     void api.tagStats().then(setStats).catch((error: Error) => setStatus(error.message));
@@ -117,6 +121,20 @@ export default function FeedPage() {
     }
   }
 
+  async function toggleFavorite(item: FeedArticle) {
+    setFavoriteBusyId(item.id);
+    try {
+      if (item.favoriteStatus === 1) await api.unfavoriteItem(item.id);
+      else await api.favoriteItem(item.id);
+      setStatus(item.favoriteStatus === 1 ? "已取消收藏" : "文章已收藏");
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "收藏操作失败");
+    } finally {
+      setFavoriteBusyId(null);
+    }
+  }
+
   return (
     <main className="app-shell">
       <AppHeader eyebrow="OPENRADAR / AI TAGGED STREAM" title="AI 标签信息流" description="把 RSS 文章转成可筛选的结构化标签。" />
@@ -134,7 +152,10 @@ export default function FeedPage() {
           <button className="batch-tag-button" type="button" disabled={batching} onClick={batchTag}>{batching ? "批量处理中..." : "批量处理未打标签文章"}</button>
           <button className="batch-tag-button" type="button" disabled={summaryBatching} onClick={batchSummarize}>{summaryBatching ? "批量处理中..." : "批量生成未摘要文章"}</button>
         </div>
-        <div className="feed-list">{items.map(item => <AiFeedCard item={item} tagBusy={busyId === item.id} summaryBusy={summaryBusyId === item.id} onTag={(force) => void tagItem(item, force)} onSummary={(force) => void summarizeItem(item, force)} key={item.id} />)}</div>
+        <button className={`favorite-filter ${favoritesOnly ? "active" : ""}`} type="button" onClick={() => { setFavoritesOnly(!favoritesOnly); setPage(1); }}>
+          {favoritesOnly ? "显示全部文章" : "只看收藏"}
+        </button>
+        <div className="feed-list">{items.map(item => <AiFeedCard item={item} tagBusy={busyId === item.id} summaryBusy={summaryBusyId === item.id} favoriteBusy={favoriteBusyId === item.id} onTag={(force) => void tagItem(item, force)} onSummary={(force) => void summarizeItem(item, force)} onFavorite={() => void toggleFavorite(item)} key={item.id} />)}</div>
         {items.length === 0 ? <div className="empty-state">当前筛选条件下暂无 RSS 文章</div> : null}
         <nav className="pagination" aria-label="信息流分页">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>

@@ -5,6 +5,7 @@ import com.openradar.api.feed.tag.FeedItemTagRepository;
 import com.openradar.api.feed.tag.dto.FeedItemTagSummary;
 import com.openradar.api.feed.summary.FeedItemAiResultRepository;
 import com.openradar.api.feed.summary.dto.FeedItemAiSummary;
+import com.openradar.api.feed.favorite.FeedItemFavoriteService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -27,12 +28,14 @@ public class FeedItemService {
     private final FeedItemRepository repository;
     private final FeedItemTagRepository tagRepository;
     private final FeedItemAiResultRepository aiResultRepository;
+    private final FeedItemFavoriteService favoriteService;
 
     public FeedItemService(FeedItemRepository repository, FeedItemTagRepository tagRepository,
-                           FeedItemAiResultRepository aiResultRepository) {
+                           FeedItemAiResultRepository aiResultRepository, FeedItemFavoriteService favoriteService) {
         this.repository = repository;
         this.tagRepository = tagRepository;
         this.aiResultRepository = aiResultRepository;
+        this.favoriteService = favoriteService;
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +95,10 @@ public class FeedItemService {
     @Transactional
     public FeedItemResponse setFavoriteStatus(Long id, int status) {
         FeedItem item = getEntity(id);
-        item.setFavoriteStatus(status);
+        int safeStatus = binary(status, "favoriteStatus");
+        if (safeStatus == 1) favoriteService.favorite(item);
+        else favoriteService.unfavorite(item);
+        item.setFavoriteStatus(safeStatus);
         return response(repository.save(item));
     }
 

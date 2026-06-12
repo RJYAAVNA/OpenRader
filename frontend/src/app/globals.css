@@ -146,6 +146,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .score-row { display: flex; gap: 14px; color: var(--accent); font: 700 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .untagged-note { margin: 12px 0; color: var(--muted); font-size: 12px; }
 .ai-tag-button { margin-top: 4px; }
+.favorite-button { margin: 4px 0 0 8px; }
+.favorite-button.active, .favorite-filter.active { border-color: var(--accent); background: var(--accent); color: white; }
+.favorite-filter { min-height: 42px; margin-bottom: 12px; padding: 0 14px; border: 1px solid var(--line-bright); background: white; color: var(--accent); cursor: pointer; font-weight: 800; }
 .opportunity-sources { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line-bright); }
 .opportunity-sources a { padding: 5px 9px; border: 1px solid var(--line-bright); background: white; color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 700; }
 .scan-button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 15px; border: 1px solid var(--accent); background: white; color: var(--accent); cursor: pointer; font-weight: 800; }

@@ -153,7 +153,7 @@ export const api = {
   feedItems: (options: {
     pageNo?: number; pageSize?: number; sourceId?: number; topicTag?: string; domainTag?: string;
     intentTag?: string; minImportanceScore?: number; minQualityScore?: number;
-    category?: string;
+    category?: string; favoriteStatus?: number;
   } = {}) => {
     const params = new URLSearchParams({
       pageNo: String(options.pageNo ?? 1),
@@ -166,6 +166,7 @@ export const api = {
     if (options.minImportanceScore) params.set("minImportanceScore", String(options.minImportanceScore));
     if (options.minQualityScore) params.set("minQualityScore", String(options.minQualityScore));
     if (options.category) params.set("category", options.category);
+    if (options.favoriteStatus != null) params.set("favoriteStatus", String(options.favoriteStatus));
     return request<Page<FeedArticle>>(`/feed-items?${params.toString()}`);
   },
   tagItem: (id: number, force = false) =>
@@ -173,6 +174,8 @@ export const api = {
   batchTagItems: (limit = 10) =>
     request<BatchTagResult>("/feed-items/tags/batch", { method: "POST", body: JSON.stringify({ limit }) }),
   tagStats: () => request<TagStats>("/feed-items/tags/stats"),
+  favoriteItem: (id: number) => request<FeedArticle>(`/feed-items/${id}/favorite`, { method: "POST" }),
+  unfavoriteItem: (id: number) => request<FeedArticle>(`/feed-items/${id}/unfavorite`, { method: "POST" }),
   summarizeItem: (id: number, force = false) =>
     request<FeedAiSummary>(`/feed-items/${id}/summary?force=${force}`, { method: "POST" }),
   batchSummarizeItems: (limit = 10) =>

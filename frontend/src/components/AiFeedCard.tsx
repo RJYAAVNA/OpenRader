@@ -11,13 +11,15 @@ function TagGroup({ label, values, strong = false }: { label: string; values?: s
 }
 
 export function AiFeedCard({
-  item, tagBusy, summaryBusy, onTag, onSummary
+  item, tagBusy, summaryBusy, favoriteBusy, onTag, onSummary, onFavorite
 }: {
   item: FeedArticle;
   tagBusy: boolean;
   summaryBusy: boolean;
+  favoriteBusy: boolean;
   onTag: (force: boolean) => void;
   onSummary: (force: boolean) => void;
+  onFavorite: () => void;
 }) {
   const tags = item.tags;
   const tagSucceeded = tags?.tagStatus === 1;
@@ -51,6 +53,9 @@ export function AiFeedCard({
       ) : <div className="untagged-note">{tags?.tagStatus === 2 ? "AI 标签生成失败，可重新尝试" : tags?.tagStatus === 0 ? "AI 标签生成中" : "尚未生成 AI 标签"}</div>}
       <button className="mini-button ai-tag-button" type="button" disabled={tagBusy} onClick={() => onTag(Boolean(tags))}>
         {tagBusy ? "处理中..." : tags ? "重新打标签" : "AI 打标签"}
+      </button>
+      <button className={`mini-button favorite-button ${item.favoriteStatus === 1 ? "active" : ""}`} type="button" disabled={favoriteBusy} onClick={onFavorite}>
+        {favoriteBusy ? "处理中..." : item.favoriteStatus === 1 ? "取消收藏" : "收藏文章"}
       </button>
     </article>
   );
