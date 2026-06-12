@@ -22,6 +22,7 @@ export default function FeedPage() {
   const [minQuality, setMinQuality] = useState(0);
   const [category, setCategory] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
   const [sourceId] = useState<number | undefined>(() => {
     if (typeof window === "undefined") return undefined;
     return Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
@@ -39,11 +40,12 @@ export default function FeedPage() {
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
       , category: category || undefined
       , favoriteStatus: favoritesOnly ? 1 : undefined
+      , readStatus: readOnly ? 1 : undefined
     });
     setItems(result.content);
     setTotalPages(result.totalPages);
     setTotalElements(result.totalElements);
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly, readOnly]);
 
   const loadStats = useCallback(async () => setStats(await api.tagStats()), []);
 
@@ -53,12 +55,13 @@ export default function FeedPage() {
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
       , category: category || undefined
       , favoriteStatus: favoritesOnly ? 1 : undefined
+      , readStatus: readOnly ? 1 : undefined
     }).then((result) => {
       setItems(result.content);
       setTotalPages(result.totalPages);
       setTotalElements(result.totalElements);
     }).catch((error: Error) => setStatus(error.message));
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category, favoritesOnly, readOnly]);
 
   useEffect(() => {
     void api.tagStats().then(setStats).catch((error: Error) => setStatus(error.message));
@@ -135,6 +138,16 @@ export default function FeedPage() {
     }
   }
 
+  async function markRead(item: FeedArticle) {
+    try {
+      await api.markItemRead(item.id);
+      if (readOnly) await load();
+      else setItems((current) => current.map((value) => value.id === item.id ? { ...value, readStatus: 1 } : value));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "阅读记录保存失败");
+    }
+  }
+
   return (
     <main className="app-shell">
       <AppHeader eyebrow="OPENRADAR / AI TAGGED STREAM" title="AI 标签信息流" description="把 RSS 文章转成可筛选的结构化标签。" />
@@ -155,7 +168,10 @@ export default function FeedPage() {
         <button className={`favorite-filter ${favoritesOnly ? "active" : ""}`} type="button" onClick={() => { setFavoritesOnly(!favoritesOnly); setPage(1); }}>
           {favoritesOnly ? "显示全部文章" : "只看收藏"}
         </button>
-        <div className="feed-list">{items.map(item => <AiFeedCard item={item} tagBusy={busyId === item.id} summaryBusy={summaryBusyId === item.id} favoriteBusy={favoriteBusyId === item.id} onTag={(force) => void tagItem(item, force)} onSummary={(force) => void summarizeItem(item, force)} onFavorite={() => void toggleFavorite(item)} key={item.id} />)}</div>
+        <button className={`favorite-filter ${readOnly ? "active" : ""}`} type="button" onClick={() => { setReadOnly(!readOnly); setPage(1); }}>
+          {readOnly ? "显示全部文章" : "只看已读"}
+        </button>
+        <div className="feed-list">{items.map(item => <AiFeedCard item={item} tagBusy={busyId === item.id} summaryBusy={summaryBusyId === item.id} favoriteBusy={favoriteBusyId === item.id} onTag={(force) => void tagItem(item, force)} onSummary={(force) => void summarizeItem(item, force)} onFavorite={() => void toggleFavorite(item)} onOpen={() => void markRead(item)} key={item.id} />)}</div>
         {items.length === 0 ? <div className="empty-state">当前筛选条件下暂无 RSS 文章</div> : null}
         <nav className="pagination" aria-label="信息流分页">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>

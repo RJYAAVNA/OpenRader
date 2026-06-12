@@ -11,7 +11,7 @@ function TagGroup({ label, values, strong = false }: { label: string; values?: s
 }
 
 export function AiFeedCard({
-  item, tagBusy, summaryBusy, favoriteBusy, onTag, onSummary, onFavorite
+  item, tagBusy, summaryBusy, favoriteBusy, onTag, onSummary, onFavorite, onOpen
 }: {
   item: FeedArticle;
   tagBusy: boolean;
@@ -20,6 +20,7 @@ export function AiFeedCard({
   onTag: (force: boolean) => void;
   onSummary: (force: boolean) => void;
   onFavorite: () => void;
+  onOpen: () => void;
 }) {
   const tags = item.tags;
   const tagSucceeded = tags?.tagStatus === 1;
@@ -29,11 +30,12 @@ export function AiFeedCard({
     <article className="content-row ai-content-row">
       <div className="content-meta">
         <span>{item.sourceName}</span><span>{formatTime(item.publishedAt ?? item.createdAt)}</span>
+        {item.readStatus === 1 ? <span className="read-badge">已读</span> : null}
         {item.category ? <span className="category-badge">{item.category}{item.categoryConfidence != null ? ` ${Math.round(item.categoryConfidence * 100)}%` : ""}</span> : null}
         {tags?.importanceScore && tags.importanceScore >= 4 ? <span className="priority-badge">重点</span> : null}
         {tags?.qualityScore && tags.qualityScore <= 2 ? <span className="low-quality-badge">低质量</span> : null}
       </div>
-      <a href={item.link ?? "#"} target="_blank" rel="noreferrer"><h3>{item.title}</h3></a>
+      <a href={item.link ?? "#"} target="_blank" rel="noreferrer" onClick={onOpen}><h3>{item.title}</h3></a>
       <div className="ai-summary-panel">
         <span>AI 摘要</span>
         <p>{summarySucceeded ? aiSummary.summary : item.summary || item.content || "暂无正文摘要"}</p>

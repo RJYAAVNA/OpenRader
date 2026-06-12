@@ -5,6 +5,9 @@ import com.openradar.api.feed.dto.FeedSourceCreateRequest;
 import com.openradar.api.feed.dto.FeedSourceResponse;
 import com.openradar.api.feed.dto.FetchResult;
 import com.openradar.api.feed.favorite.FeedItemFavoriteRepository;
+import com.openradar.api.feed.history.FeedItemBehavior;
+import com.openradar.api.feed.history.FeedItemBehaviorRepository;
+import com.openradar.api.feed.history.FeedItemHistoryService;
 import com.rometools.rome.feed.synd.SyndContentImpl;
 import com.rometools.rome.feed.synd.SyndEntryImpl;
 import com.rometools.rome.feed.synd.SyndFeed;
@@ -40,6 +43,10 @@ class FeedMvpIntegrationTest {
     private FeedItemService itemService;
     @Autowired
     private FeedItemFavoriteRepository favoriteRepository;
+    @Autowired
+    private FeedItemBehaviorRepository behaviorRepository;
+    @Autowired
+    private FeedItemHistoryService historyService;
     @MockBean
     private RssFeedClient feedClient;
 
@@ -62,6 +69,8 @@ class FeedMvpIntegrationTest {
         FeedItemResponse item = itemService.list(source.id(), "article", 0, 0, null, null, 1, 20)
                 .getContent().getFirst();
         assertThat(itemService.setReadStatus(item.id(), 1).readStatus()).isEqualTo(1);
+        assertThat(behaviorRepository.countByItemIdAndBehaviorType(item.id(), FeedItemBehavior.READ)).isEqualTo(1);
+        assertThat(historyService.history(1, 20).getContent().getFirst().itemId()).isEqualTo(item.id());
         assertThat(itemService.setFavoriteStatus(item.id(), 1).favoriteStatus()).isEqualTo(1);
         assertThat(favoriteRepository.countByItemId(item.id())).isEqualTo(1);
         assertThat(itemService.list(null, null, null, 1, null, null, 1, 20)).hasSize(1);

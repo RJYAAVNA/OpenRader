@@ -6,6 +6,7 @@ import com.openradar.api.feed.tag.dto.FeedItemTagSummary;
 import com.openradar.api.feed.summary.FeedItemAiResultRepository;
 import com.openradar.api.feed.summary.dto.FeedItemAiSummary;
 import com.openradar.api.feed.favorite.FeedItemFavoriteService;
+import com.openradar.api.feed.history.FeedItemHistoryService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -29,13 +30,16 @@ public class FeedItemService {
     private final FeedItemTagRepository tagRepository;
     private final FeedItemAiResultRepository aiResultRepository;
     private final FeedItemFavoriteService favoriteService;
+    private final FeedItemHistoryService historyService;
 
     public FeedItemService(FeedItemRepository repository, FeedItemTagRepository tagRepository,
-                           FeedItemAiResultRepository aiResultRepository, FeedItemFavoriteService favoriteService) {
+                           FeedItemAiResultRepository aiResultRepository, FeedItemFavoriteService favoriteService,
+                           FeedItemHistoryService historyService) {
         this.repository = repository;
         this.tagRepository = tagRepository;
         this.aiResultRepository = aiResultRepository;
         this.favoriteService = favoriteService;
+        this.historyService = historyService;
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +92,9 @@ public class FeedItemService {
     @Transactional
     public FeedItemResponse setReadStatus(Long id, int status) {
         FeedItem item = getEntity(id);
-        item.setReadStatus(status);
+        int safeStatus = binary(status, "readStatus");
+        if (safeStatus == 1) historyService.recordRead(item);
+        item.setReadStatus(safeStatus);
         return response(repository.save(item));
     }
 
