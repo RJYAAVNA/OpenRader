@@ -39,14 +39,14 @@ public class FeedItemService {
     public Page<FeedItemResponse> list(Long sourceId, String keyword, Integer readStatus, Integer favoriteStatus,
                                       Instant startTime, Instant endTime, int pageNo, int pageSize) {
         return list(sourceId, keyword, readStatus, favoriteStatus, startTime, endTime, null, null, null, null,
-                null, null, null, pageNo, pageSize);
+                null, null, null, null, pageNo, pageSize);
     }
 
     @Transactional(readOnly = true)
     public Page<FeedItemResponse> list(Long sourceId, String keyword, Integer readStatus, Integer favoriteStatus,
                                       Instant startTime, Instant endTime, String topicTag, String domainTag,
                                       String intentTag, String entity, Integer minImportanceScore,
-                                      Integer minQualityScore, Integer tagStatus, int pageNo, int pageSize) {
+                                      Integer minQualityScore, Integer tagStatus, String category, int pageNo, int pageSize) {
         Specification<FeedItem> spec = (root, query, cb) -> cb.equal(root.get("deleted"), 0);
         if (sourceId != null) spec = spec.and((root, query, cb) -> cb.equal(root.get("source").get("id"), sourceId));
         if (hasText(keyword)) {
@@ -55,6 +55,7 @@ public class FeedItemService {
         }
         if (readStatus != null) spec = spec.and((root, query, cb) -> cb.equal(root.get("readStatus"), binary(readStatus, "readStatus")));
         if (favoriteStatus != null) spec = spec.and((root, query, cb) -> cb.equal(root.get("favoriteStatus"), binary(favoriteStatus, "favoriteStatus")));
+        if (hasText(category)) spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), category.trim()));
         if (startTime != null) spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("publishedAt"), startTime));
         if (endTime != null) spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("publishedAt"), endTime));
 

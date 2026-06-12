@@ -18,11 +18,13 @@ class OpenAiCompatibleTagClientTest {
         var result = client.parseResult("""
                 ```json
                 {"topicTags":["AI","Java","Agent"],"domainTags":["技术"],"intentTags":["趋势"],
-                 "entities":[],"importanceScore":4,"qualityScore":5,"tagReason":"测试标签"}
+                 "entities":[],"importanceScore":4,"qualityScore":5,"category":"AI",
+                 "categoryConfidence":0.91,"tagReason":"测试标签"}
                 ```
                 """);
         assertThat(result.topicTags()).containsExactly("AI", "Java", "Agent");
         assertThat(result.qualityScore()).isEqualTo(5);
+        assertThat(result.category()).isEqualTo("AI");
     }
 
     @Test
@@ -30,7 +32,8 @@ class OpenAiCompatibleTagClientTest {
         assertThatThrownBy(() -> client.parseResult("not json")).isInstanceOf(AiTagClientException.class);
         assertThatThrownBy(() -> client.parseResult("""
                 {"topicTags":["AI","Java","Agent"],"domainTags":["技术"],"intentTags":["趋势"],
-                 "entities":[],"importanceScore":9,"qualityScore":5,"tagReason":"测试标签"}
+                 "entities":[],"importanceScore":9,"qualityScore":5,"category":"AI",
+                 "categoryConfidence":0.91,"tagReason":"测试标签"}
                 """)).isInstanceOf(AiTagClientException.class);
     }
 

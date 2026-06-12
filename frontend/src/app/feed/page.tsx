@@ -7,6 +7,7 @@ import { AiFeedCard } from "@/components/AiFeedCard";
 import { api, FeedArticle, TagStats } from "@/lib/api";
 
 const emptyStats: TagStats = { topicTags: [], domainTags: [], intentTags: [] };
+const categories = ["AI", "商业", "技术", "金融", "创业"];
 
 export default function FeedPage() {
   const [items, setItems] = useState<FeedArticle[]>([]);
@@ -19,6 +20,7 @@ export default function FeedPage() {
   const [intentTag, setIntentTag] = useState("");
   const [minImportance, setMinImportance] = useState(0);
   const [minQuality, setMinQuality] = useState(0);
+  const [category, setCategory] = useState("");
   const [sourceId] = useState<number | undefined>(() => {
     if (typeof window === "undefined") return undefined;
     return Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
@@ -33,11 +35,12 @@ export default function FeedPage() {
     const result = await api.feedItems({
       pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
+      , category: category || undefined
     });
     setItems(result.content);
     setTotalPages(result.totalPages);
     setTotalElements(result.totalElements);
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category]);
 
   const loadStats = useCallback(async () => setStats(await api.tagStats()), []);
 
@@ -45,12 +48,13 @@ export default function FeedPage() {
     void api.feedItems({
       pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
       minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
+      , category: category || undefined
     }).then((result) => {
       setItems(result.content);
       setTotalPages(result.totalPages);
       setTotalElements(result.totalElements);
     }).catch((error: Error) => setStatus(error.message));
-  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality]);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality, category]);
 
   useEffect(() => {
     void api.tagStats().then(setStats).catch((error: Error) => setStatus(error.message));
@@ -124,6 +128,7 @@ export default function FeedPage() {
           <label>意图<select value={intentTag} onChange={(event) => updateFilter(setIntentTag, event.target.value)}><option value="">全部</option>{stats.intentTags.map(({ tag, count }) => <option value={tag} key={tag}>{tag} ({count})</option>)}</select></label>
           <label>最低重要度<select value={minImportance} onChange={(event) => { setMinImportance(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
           <label>最低质量<select value={minQuality} onChange={(event) => { setMinQuality(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
+          <label>分类<select value={category} onChange={(event) => updateFilter(setCategory, event.target.value)}><option value="">全部</option>{categories.map(value => <option value={value} key={value}>{value}</option>)}</select></label>
         </div>
         <div className="batch-actions">
           <button className="batch-tag-button" type="button" disabled={batching} onClick={batchTag}>{batching ? "批量处理中..." : "批量处理未打标签文章"}</button>

@@ -27,6 +27,7 @@ export function AiFeedCard({
     <article className="content-row ai-content-row">
       <div className="content-meta">
         <span>{item.sourceName}</span><span>{formatTime(item.publishedAt ?? item.createdAt)}</span>
+        {item.category ? <span className="category-badge">{item.category}{item.categoryConfidence != null ? ` ${Math.round(item.categoryConfidence * 100)}%` : ""}</span> : null}
         {tags?.importanceScore && tags.importanceScore >= 4 ? <span className="priority-badge">重点</span> : null}
         {tags?.qualityScore && tags.qualityScore <= 2 ? <span className="low-quality-badge">低质量</span> : null}
       </div>

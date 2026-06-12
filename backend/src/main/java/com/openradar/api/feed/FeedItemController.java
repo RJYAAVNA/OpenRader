@@ -36,10 +36,11 @@ public class FeedItemController {
             @RequestParam(required = false) Integer minImportanceScore,
             @RequestParam(required = false) Integer minQualityScore,
             @RequestParam(required = false) Integer tagStatus,
+            @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "20") int pageSize) {
         return service.list(sourceId, keyword, readStatus, favoriteStatus, startTime, endTime, topicTag, domainTag,
-                intentTag, entity, minImportanceScore, minQualityScore, tagStatus, pageNo, pageSize);
+                intentTag, entity, minImportanceScore, minQualityScore, tagStatus, category, pageNo, pageSize);
     }
 
     @GetMapping("/{id}")

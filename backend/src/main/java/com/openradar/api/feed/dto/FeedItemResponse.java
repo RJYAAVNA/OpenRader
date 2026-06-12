@@ -5,6 +5,7 @@ import com.openradar.api.feed.tag.dto.FeedItemTagSummary;
 import com.openradar.api.feed.summary.dto.FeedItemAiSummary;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 
 public record FeedItemResponse(
         Long id,
@@ -18,6 +19,8 @@ public record FeedItemResponse(
         String content,
         Instant publishedAt,
         Instant fetchedAt,
+        String category,
+        BigDecimal categoryConfidence,
         int readStatus,
         int favoriteStatus,
         Instant createdAt,
@@ -28,7 +31,8 @@ public record FeedItemResponse(
     public static FeedItemResponse from(FeedItem item, FeedItemTagSummary tags, FeedItemAiSummary aiSummary) {
         return new FeedItemResponse(item.getId(), item.getSource().getId(), item.getSource().getName(), item.getGuid(),
                 item.getTitle(), item.getLink(), item.getAuthor(), item.getSummary(), item.getContent(),
-                item.getPublishedAt(), item.getFetchedAt(), item.getReadStatus(), item.getFavoriteStatus(),
+                item.getPublishedAt(), item.getFetchedAt(), item.getCategory(), item.getCategoryConfidence(),
+                item.getReadStatus(), item.getFavoriteStatus(),
                 item.getCreatedAt(), item.getUpdatedAt(), tags, aiSummary);
     }
 }

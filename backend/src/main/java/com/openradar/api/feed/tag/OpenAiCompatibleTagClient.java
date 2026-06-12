@@ -14,9 +14,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
+import java.util.Set;
 
 @Component
 public class OpenAiCompatibleTagClient implements AiTagClient {
+    private static final Set<String> CATEGORIES = Set.of("AI", "商业", "技术", "金融", "创业");
     private final OpenRadarAiProperties properties;
     private final AiProviderConfigResolver configResolver;
     private final ObjectMapper objectMapper;
@@ -72,9 +75,12 @@ public class OpenAiCompatibleTagClient implements AiTagClient {
             List<String> entities = tags(json, "entities", 0, 8);
             int importance = score(json, "importanceScore");
             int quality = score(json, "qualityScore");
+            String category = category(json);
+            BigDecimal categoryConfidence = confidence(json, "categoryConfidence");
             String reason = text(json, "tagReason");
             if (reason.length() > 80) reason = reason.substring(0, 80);
-            return new AiTagResult(topicTags, domainTags, intentTags, entities, importance, quality, reason, rawResponse);
+            return new AiTagResult(topicTags, domainTags, intentTags, entities, importance, quality, category,
+                    categoryConfidence, reason, rawResponse);
         } catch (AiTagClientException exception) {
             throw exception;
         } catch (Exception exception) {
@@ -99,6 +105,24 @@ public class OpenAiCompatibleTagClient implements AiTagClient {
         int value = root.path(field).asInt(0);
         if (value < 1 || value > 5) throw new AiTagClientException(field + " must be between 1 and 5");
         return value;
+    }
+
+    private String category(JsonNode root) {
+        String value = text(root, "category");
+        if (!CATEGORIES.contains(value)) {
+            throw new AiTagClientException("category must be one of AI, 商业, 技术, 金融, 创业");
+        }
+        return value;
+    }
+
+    private BigDecimal confidence(JsonNode root, String field) {
+        JsonNode node = root.path(field);
+        if (!node.isNumber()) throw new AiTagClientException(field + " must be a number");
+        BigDecimal value = node.decimalValue();
+        if (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.ONE) > 0) {
+            throw new AiTagClientException(field + " must be between 0 and 1");
+        }
+        return value.setScale(4, java.math.RoundingMode.HALF_UP);
     }
 
     private String text(JsonNode root, String field) {

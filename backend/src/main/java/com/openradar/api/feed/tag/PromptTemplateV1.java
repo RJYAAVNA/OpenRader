@@ -15,6 +15,8 @@ public final class PromptTemplateV1 {
                 tagReason(一句中文，不超过80字)。
                 domainTags 建议范围：技术、商业、职业发展、投资、产品、市场、教育、生活方式、政策、社会、金融。
                 intentTags 建议范围：学习、机会、风险、趋势、工具、观点、新闻、案例、招聘、融资、活动。
+                category 必须且只能是以下之一：AI、商业、技术、金融、创业。
+                categoryConfidence 为 0 到 1 之间的小数，表示分类置信度。
 
                 sourceName:
                 %s

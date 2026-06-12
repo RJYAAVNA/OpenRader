@@ -89,6 +89,8 @@ export type FeedArticle = {
   content?: string;
   publishedAt?: string;
   fetchedAt: string;
+  category?: string;
+  categoryConfidence?: number;
   readStatus: number;
   favoriteStatus: number;
   createdAt: string;
@@ -151,6 +153,7 @@ export const api = {
   feedItems: (options: {
     pageNo?: number; pageSize?: number; sourceId?: number; topicTag?: string; domainTag?: string;
     intentTag?: string; minImportanceScore?: number; minQualityScore?: number;
+    category?: string;
   } = {}) => {
     const params = new URLSearchParams({
       pageNo: String(options.pageNo ?? 1),
@@ -162,6 +165,7 @@ export const api = {
     if (options.intentTag) params.set("intentTag", options.intentTag);
     if (options.minImportanceScore) params.set("minImportanceScore", String(options.minImportanceScore));
     if (options.minQualityScore) params.set("minQualityScore", String(options.minQualityScore));
+    if (options.category) params.set("category", options.category);
     return request<Page<FeedArticle>>(`/feed-items?${params.toString()}`);
   },
   tagItem: (id: number, force = false) =>

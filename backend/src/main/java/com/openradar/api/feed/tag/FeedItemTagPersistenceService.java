@@ -49,6 +49,9 @@ public class FeedItemTagPersistenceService {
         tag.setPromptVersion(promptVersion);
         tag.setTagStatus(FeedItemTag.SUCCESS);
         tag.setErrorMsg(null);
+        item.setCategory(result.category());
+        item.setCategoryConfidence(result.categoryConfidence());
+        itemRepository.save(item);
         return tagRepository.save(tag);
     }
 

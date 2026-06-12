@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -64,12 +65,14 @@ class AiTagIntegrationTest {
         FeedItemTagResponse first = tagService.tagSingleItem(items.getFirst().id(), false);
         tagService.tagSingleItem(items.getFirst().id(), false);
         assertThat(first.topicTags()).contains("AI");
+        assertThat(itemService.detail(items.getFirst().id()).category()).isEqualTo("AI");
+        assertThat(itemService.detail(items.getFirst().id()).categoryConfidence()).isEqualByComparingTo("0.9000");
         verify(aiTagClient, times(1)).generateTags(any());
 
         tagService.tagSingleItem(items.getFirst().id(), true);
         verify(aiTagClient, times(2)).generateTags(any());
         assertThat(itemService.list(null, null, null, null, null, null, "AI", null, null, null,
-                4, 4, 1, 1, 20)).hasSize(1);
+                4, 4, 1, "AI", 1, 20)).hasSize(1);
         assertThat(tagService.stats().topicTags()).anySatisfy(tag -> assertThat(tag.tag()).isEqualTo("AI"));
 
         doThrow(new AiTagClientException("timeout")).when(aiTagClient).generateTags(any());
@@ -80,7 +83,7 @@ class AiTagIntegrationTest {
 
     private AiTagResult result(String topic) {
         return new AiTagResult(List.of(topic, "Java", "Agent"), List.of("技术"), List.of("趋势"),
-                List.of("OpenRadar"), 4, 4, "文章讨论 AI 技术趋势", "{}");
+                List.of("OpenRadar"), 4, 4, "AI", new BigDecimal("0.9000"), "文章讨论 AI 技术趋势", "{}");
     }
 
     private SyndFeed feed() {

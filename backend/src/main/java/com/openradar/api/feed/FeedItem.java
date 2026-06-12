@@ -41,6 +41,10 @@ public class FeedItem {
     private Instant fetchedAt;
     @Column(length = 64)
     private String rawHash;
+    @Column(length = 64)
+    private String category;
+    @Column(precision = 5, scale = 4)
+    private java.math.BigDecimal categoryConfidence;
     @Column(nullable = false)
     private int readStatus;
     @Column(nullable = false)
@@ -87,6 +91,10 @@ public class FeedItem {
     public void setFetchedAt(Instant fetchedAt) { this.fetchedAt = fetchedAt; }
     public String getRawHash() { return rawHash; }
     public void setRawHash(String rawHash) { this.rawHash = rawHash; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public java.math.BigDecimal getCategoryConfidence() { return categoryConfidence; }
+    public void setCategoryConfidence(java.math.BigDecimal categoryConfidence) { this.categoryConfidence = categoryConfidence; }
     public int getReadStatus() { return readStatus; }
     public void setReadStatus(int readStatus) { this.readStatus = readStatus; }
     public int getFavoriteStatus() { return favoriteStatus; }
