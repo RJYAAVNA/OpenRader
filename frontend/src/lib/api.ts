@@ -55,6 +55,45 @@ export type Page<T> = {
   number: number;
 };
 
+export type FeedSource = {
+  id: number;
+  name: string;
+  url: string;
+  category?: string;
+  status: number;
+};
+
+export type FeedTagSummary = {
+  topicTags: string[];
+  domainTags: string[];
+  intentTags: string[];
+  entities: string[];
+  importanceScore?: number;
+  qualityScore?: number;
+  tagStatus: number;
+};
+
+export type FeedArticle = {
+  id: number;
+  sourceId: number;
+  sourceName: string;
+  title: string;
+  link?: string;
+  author?: string;
+  summary?: string;
+  content?: string;
+  publishedAt?: string;
+  fetchedAt: string;
+  readStatus: number;
+  favoriteStatus: number;
+  createdAt: string;
+  tags?: FeedTagSummary | null;
+};
+
+export type TagCount = { tag: string; count: number };
+export type TagStats = { topicTags: TagCount[]; domainTags: TagCount[]; intentTags: TagCount[] };
+export type BatchTagResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
+
 export type Opportunity = {
   id: number;
   title: string;
@@ -100,4 +139,27 @@ export const api = {
     return request<Page<ContentItem>>(`/contents?${params.toString()}`);
   },
   recommendations: () => request<Recommendation[]>("/recommendations/anti-cocoon")
+  ,
+  feedSources: () => request<FeedSource[]>("/feed-sources"),
+  feedItems: (options: {
+    pageNo?: number; pageSize?: number; sourceId?: number; topicTag?: string; domainTag?: string;
+    intentTag?: string; minImportanceScore?: number; minQualityScore?: number;
+  } = {}) => {
+    const params = new URLSearchParams({
+      pageNo: String(options.pageNo ?? 1),
+      pageSize: String(options.pageSize ?? 10)
+    });
+    if (options.sourceId) params.set("sourceId", String(options.sourceId));
+    if (options.topicTag) params.set("topicTag", options.topicTag);
+    if (options.domainTag) params.set("domainTag", options.domainTag);
+    if (options.intentTag) params.set("intentTag", options.intentTag);
+    if (options.minImportanceScore) params.set("minImportanceScore", String(options.minImportanceScore));
+    if (options.minQualityScore) params.set("minQualityScore", String(options.minQualityScore));
+    return request<Page<FeedArticle>>(`/feed-items?${params.toString()}`);
+  },
+  tagItem: (id: number, force = false) =>
+    request<FeedTagSummary>(`/feed-items/${id}/tag?force=${force}`, { method: "POST" }),
+  batchTagItems: (limit = 10) =>
+    request<BatchTagResult>("/feed-items/tags/batch", { method: "POST", body: JSON.stringify({ limit }) }),
+  tagStats: () => request<TagStats>("/feed-items/tags/stats")
 };

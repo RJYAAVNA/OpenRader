@@ -29,9 +29,17 @@ public class FeedItemController {
             @RequestParam(required = false) Integer favoriteStatus,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startTime,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endTime,
+            @RequestParam(required = false) String topicTag,
+            @RequestParam(required = false) String domainTag,
+            @RequestParam(required = false) String intentTag,
+            @RequestParam(required = false) String entity,
+            @RequestParam(required = false) Integer minImportanceScore,
+            @RequestParam(required = false) Integer minQualityScore,
+            @RequestParam(required = false) Integer tagStatus,
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "20") int pageSize) {
-        return service.list(sourceId, keyword, readStatus, favoriteStatus, startTime, endTime, pageNo, pageSize);
+        return service.list(sourceId, keyword, readStatus, favoriteStatus, startTime, endTime, topicTag, domainTag,
+                intentTag, entity, minImportanceScore, minQualityScore, tagStatus, pageNo, pageSize);
     }
 
     @GetMapping("/{id}")

@@ -1,0 +1,226 @@
+# OpenRadar 开发任务列表
+
+## Sprint 1 RSS MVP
+
+### TASK-001 RSS源管理
+
+状态：DONE
+
+目标：
+
+用户可以新增RSS源。
+
+验收：
+
+* 新增RSS
+* 编辑RSS
+* 删除RSS
+* 状态正常
+
+---
+
+### TASK-002 RSS抓取
+
+状态：DONE
+
+目标：
+
+定时抓取RSS内容。
+
+验收：
+
+* 成功抓取文章
+* 保存数据库
+* 去重
+
+---
+
+### TASK-003 文章展示
+
+状态：DONE
+
+目标：
+
+展示抓取文章。
+
+验收：
+
+* 分页
+* 搜索
+* 查看详情
+
+---
+
+## Sprint 2 AI能力
+
+### TASK-004 AI标签生成
+
+状态：DONE
+
+目标：
+
+为文章生成标签。
+
+验收：
+
+* 自动生成3~5个标签
+* 保存数据库
+* 页面展示
+
+完成记录：
+
+* 修改文件：`backend/src/main/java/com/openradar/api/feed/tag/`、`backend/src/main/resources/db/migration/V4__feed_item_ai_tags.sql`、`backend/src/main/resources/application.yml`、`frontend/src/app/feed/page.tsx`、`frontend/src/components/AiFeedCard.tsx`
+* 验证结果：后端测试、前端 lint/build、真实 DeepSeek 标签调用、浏览器页面与来源筛选验证通过
+* 风险说明：标签筛选当前在应用层聚合，文章规模扩大后应迁移到数据库查询；真实 AI 调用依赖外部服务可用性与额度
+
+---
+
+### TASK-005 AI摘要
+
+状态：TODO
+
+目标：
+
+生成文章摘要。
+
+验收：
+
+* 摘要长度100~300字
+* 页面展示
+* 支持重新生成
+
+---
+
+### TASK-006 分类系统
+
+状态：TODO
+
+目标：
+
+自动分类文章。
+
+分类：
+
+* AI
+* 商业
+* 技术
+* 金融
+* 创业
+
+验收：
+
+分类准确率可接受。
+
+---
+
+## Sprint 3 用户能力
+
+### TASK-007 收藏系统
+
+状态：TODO
+
+目标：
+
+收藏文章。
+
+---
+
+### TASK-008 阅读历史
+
+状态：TODO
+
+目标：
+
+记录阅读行为。
+
+---
+
+### TASK-009 用户兴趣分析
+
+状态：TODO
+
+目标：
+
+分析用户关注方向。
+
+---
+
+## Sprint 4 机会雷达
+
+### TASK-010 高频关键词分析
+
+状态：TODO
+
+目标：
+
+统计最近30天高频关键词。
+
+---
+
+### TASK-011 趋势分析
+
+状态：TODO
+
+目标：
+
+发现增长最快领域。
+
+---
+
+### TASK-012 机会发现引擎
+
+状态：TODO
+
+目标：
+
+生成机会提示。
+
+输出示例：
+
+Agent赛道热度持续上升。
+
+建议关注：
+
+* MCP
+* Agent Workflow
+* Agent Infra
+
+---
+
+## Sprint 5 个人顾问
+
+### TASK-013 荣格人格模块
+
+状态：TODO
+
+---
+
+### TASK-014 天赋分析
+
+状态：TODO
+
+---
+
+### TASK-015 AI职业顾问
+
+状态：TODO
+
+---
+
+## Sprint 6 商业化
+
+### TASK-016 会员系统
+
+状态：TODO
+
+---
+
+### TASK-017 支付系统
+
+状态：TODO
+
+---
+
+### TASK-018 企业版能力
+
+状态：TODO

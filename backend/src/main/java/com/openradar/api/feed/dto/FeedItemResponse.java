@@ -1,6 +1,7 @@
 package com.openradar.api.feed.dto;
 
 import com.openradar.api.feed.FeedItem;
+import com.openradar.api.feed.tag.dto.FeedItemTagSummary;
 
 import java.time.Instant;
 
@@ -19,12 +20,13 @@ public record FeedItemResponse(
         int readStatus,
         int favoriteStatus,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        FeedItemTagSummary tags
 ) {
-    public static FeedItemResponse from(FeedItem item) {
+    public static FeedItemResponse from(FeedItem item, FeedItemTagSummary tags) {
         return new FeedItemResponse(item.getId(), item.getSource().getId(), item.getSource().getName(), item.getGuid(),
                 item.getTitle(), item.getLink(), item.getAuthor(), item.getSummary(), item.getContent(),
                 item.getPublishedAt(), item.getFetchedAt(), item.getReadStatus(), item.getFavoriteStatus(),
-                item.getCreatedAt(), item.getUpdatedAt());
+                item.getCreatedAt(), item.getUpdatedAt(), tags);
     }
 }

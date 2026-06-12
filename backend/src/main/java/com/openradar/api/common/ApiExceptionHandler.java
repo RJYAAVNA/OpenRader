@@ -1,5 +1,7 @@
 package com.openradar.api.common;
 
+import com.openradar.api.feed.tag.AiTagClientException;
+import com.openradar.api.feed.tag.AiConfigurationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -29,6 +31,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> badRequest(IllegalArgumentException exception) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(AiConfigurationException.class)
+    public ResponseEntity<Map<String, Object>> unavailable(AiConfigurationException exception) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    }
+
+    @ExceptionHandler(AiTagClientException.class)
+    public ResponseEntity<Map<String, Object>> aiFailure(AiTagClientException exception) {
+        return error(HttpStatus.BAD_GATEWAY, exception.getMessage());
     }
 
     private ResponseEntity<Map<String, Object>> error(HttpStatus status, String message) {

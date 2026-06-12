@@ -31,3 +31,27 @@ openradar:
     read-timeout-millis: ${OPENRADAR_RSS_READ_TIMEOUT_MILLIS:15000}
     user-agent: ${OPENRADAR_RSS_USER_AGENT:OpenRadarBot/0.1}
     scheduler-cron: ${OPENRADAR_RSS_SCHEDULER_CRON:0 0/30 * * * ?}
+  ai:
+    enabled: ${OPENRADAR_AI_ENABLED:false}
+    provider: ${OPENRADAR_AI_PROVIDER:deepseek}
+    api-key: ${OPENRADAR_AI_API_KEY:}
+    base-url: ${OPENRADAR_AI_BASE_URL:}
+    model: ${OPENRADAR_AI_MODEL:}
+    providers:
+      deepseek:
+        api-key: ${DEEPSEEK_API_KEY:}
+        base-url: https://api.deepseek.com
+        model: deepseek-chat
+      openai:
+        api-key: ${OPENAI_API_KEY:}
+        base-url: https://api.openai.com/v1
+        model: gpt-4o-mini
+      custom:
+        api-key: ${CUSTOM_AI_API_KEY:}
+        base-url: ${CUSTOM_AI_BASE_URL:}
+        model: ${CUSTOM_AI_MODEL:}
+    timeout-seconds: ${OPENRADAR_AI_TIMEOUT_SECONDS:30}
+    max-input-chars: ${OPENRADAR_AI_MAX_INPUT_CHARS:8000}
+    batch-size: ${OPENRADAR_AI_BATCH_SIZE:10}
+    prompt-version: ${OPENRADAR_AI_PROMPT_VERSION:v1}
+    scheduler-cron: ${OPENRADAR_AI_SCHEDULER_CRON:0 0/10 * * * ?}

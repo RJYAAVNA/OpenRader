@@ -1,63 +1,69 @@
 # OpenRadar
 
-OpenRadar 是一个个人机会发现系统，不是普通 RSS 阅读器。它允许用户配置 RSS 和网站 Feed，系统抓取并保留全量信息流，AI 或规则引擎只负责摘要、分类、排序和机会分析，不隐藏任何内容。
-
-## MVP Scope
-
-- Source CRUD：`id/name/url/category/enabled`
-- RSS 抓取：ROME 解析，Jsoup 清洗正文，按 URL 去重入库
-- Content 展示：全量信息流按时间倒序展示
-- AI 预留：当前用规则生成 `summary/keywords/category/opportunity_type/opportunity_reason`
-- Opportunity Engine：规则版今日机会卡片
-- 反茧房推荐：按 60/20/10/10 分组展示，不替代全量信息流
-
-暂不实现登录、支付、多用户、向量数据库和复杂推荐算法。
+OpenRadar is a personal opportunity radar. The current RSS MVP supports feed-source management, RSS/Atom fetching,
+deduplicated article storage, article browsing, and optional AI-generated structured tags.
 
 ## Tech Stack
 
-- Backend：Spring Boot 3.3, PostgreSQL, JPA, Quartz, ROME, Jsoup
-- Frontend：Next.js, React, TypeScript
-- AI：预留 OpenAI 接口接入点，当前为规则版
+- Backend: Spring Boot 3.3, Java 21, Spring Data JPA, Flyway, Rome
+- Database: PostgreSQL in the default profile, H2 in the local profile
+- Frontend: Next.js, React, TypeScript
 
 ## Local Start
 
 ```powershell
-docker compose up --build
+.\.tools\apache-maven-3.9.9\bin\mvn.cmd -f backend\pom.xml package
+java -jar backend\target\openradar-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+cd frontend
+npm run dev
 ```
-
-访问：
 
 - Frontend: http://localhost:3000
-- Backend API: http://localhost:8080/api
-- PostgreSQL: localhost:5432 / `openradar`
+- Backend: http://localhost:8080
+- AI-tagged RSS stream: http://localhost:3000/feed
 
-## Useful API
+## RSS MVP APIs
 
 ```http
-GET    /api/sources
-POST   /api/sources
-PUT    /api/sources/{id}
-DELETE /api/sources/{id}
-POST   /api/sources/{id}/fetch
-
-POST   /api/crawler/fetch
-GET    /api/contents?size=50
-
-GET    /api/opportunities/today
-POST   /api/opportunities/generate
-
-GET    /api/recommendations/anti-cocoon
+POST   /api/feed-sources
+GET    /api/feed-sources
+POST   /api/feed-sources/{id}/fetch
+GET    /api/feed-items
+POST   /api/feed-items/{id}/read
+POST   /api/feed-items/{id}/favorite
 ```
 
-## Development Order
+## AI Tagging
 
-1. Source CRUD
-2. RSS 抓取
-3. Content 展示
-4. Opportunity Engine（规则版）
+AI tagging is disabled by default and uses DeepSeek when enabled:
 
-## Design Constraints
+```powershell
+$env:OPENRADAR_AI_ENABLED="true"
+$env:OPENRADAR_AI_PROVIDER="deepseek"
+$env:DEEPSEEK_API_KEY="your-deepseek-api-key"
+```
 
-- 全量信息流必须保留，不能因为推荐或 AI 判断隐藏内容。
-- 推荐和机会卡片只是排序与分析视图。
-- AI 输出必须可回溯到原始内容来源。
+The backend supports `deepseek`, `openai`, and `custom` OpenAI-compatible providers. Switch providers with
+`OPENRADAR_AI_PROVIDER`; see [backend/docs/AI_TAG_TEST.md](backend/docs/AI_TAG_TEST.md) for all variables and API examples.
+
+```http
+POST /api/feed-items/{id}/tag
+POST /api/feed-items/{id}/tag?force=true
+POST /api/feed-items/tags/batch
+GET  /api/feed-items/{id}/tag
+GET  /api/feed-items/tags/stats
+GET  /api/feed-items?topicTag=AI&minImportanceScore=4
+```
+
+See `backend/docs/RSS_MVP_TEST.md` and `backend/docs/AI_TAG_TEST.md` for configuration, curl examples, and verification.
+
+## Validation
+
+```powershell
+.\.tools\apache-maven-3.9.9\bin\mvn.cmd -f backend\pom.xml test
+cd frontend
+npm run build
+```
+
+AI tagging does not run synchronously during RSS fetching. The separate scheduler processes recent untagged articles,
+and manual endpoints remain available for single-item tagging and batch processing.

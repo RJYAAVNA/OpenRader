@@ -1,76 +1,109 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
-import { ContentCard } from "@/components/ContentCard";
-import { CategoryTabs } from "@/components/CategoryTabs";
-import { CONTENT_CATEGORIES } from "@/data/categories";
-import { api, ContentItem } from "@/lib/api";
+import { AiFeedCard } from "@/components/AiFeedCard";
+import { api, FeedArticle, TagStats } from "@/lib/api";
+
+const emptyStats: TagStats = { topicTags: [], domainTags: [], intentTags: [] };
 
 export default function FeedPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [page, setPage] = useState(0);
+  const [items, setItems] = useState<FeedArticle[]>([]);
+  const [stats, setStats] = useState<TagStats>(emptyStats);
+  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState("");
-  const [sourceId, setSourceId] = useState<number | undefined>();
-  const [sourceName, setSourceName] = useState("");
-  const [sourceReady, setSourceReady] = useState(false);
+  const [topicTag, setTopicTag] = useState("");
+  const [domainTag, setDomainTag] = useState("");
+  const [intentTag, setIntentTag] = useState("");
+  const [minImportance, setMinImportance] = useState(0);
+  const [minQuality, setMinQuality] = useState(0);
+  const [sourceId] = useState<number | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    return Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
+  });
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [batching, setBatching] = useState(false);
+  const [status, setStatus] = useState("AI 标签默认关闭，可配置环境变量后启用");
+
+  const load = useCallback(async () => {
+    const result = await api.feedItems({
+      pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
+      minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
+    });
+    setItems(result.content);
+    setTotalPages(result.totalPages);
+    setTotalElements(result.totalElements);
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality]);
+
+  const loadStats = useCallback(async () => setStats(await api.tagStats()), []);
 
   useEffect(() => {
-    void Promise.resolve().then(() => {
-      const selectedSource = Number(new URLSearchParams(window.location.search).get("sourceId")) || undefined;
-      setSourceId(selectedSource);
-      setSourceReady(true);
-    });
+    void api.feedItems({
+      pageNo: page, pageSize: 10, sourceId, topicTag, domainTag, intentTag,
+      minImportanceScore: minImportance || undefined, minQualityScore: minQuality || undefined
+    }).then((result) => {
+      setItems(result.content);
+      setTotalPages(result.totalPages);
+      setTotalElements(result.totalElements);
+    }).catch((error: Error) => setStatus(error.message));
+  }, [page, sourceId, topicTag, domainTag, intentTag, minImportance, minQuality]);
+
+  useEffect(() => {
+    void api.tagStats().then(setStats).catch((error: Error) => setStatus(error.message));
   }, []);
 
-  useEffect(() => {
-    if (sourceId) {
-      void api.sources().then((sources) => setSourceName(sources.find((source) => source.id === sourceId)?.name ?? `来源 #${sourceId}`));
-    }
-  }, [sourceId]);
-
-  useEffect(() => {
-    if (!sourceReady) return;
-    void api.contents({ page, size: 10, category, sourceId })
-      .then((result) => {
-        setItems(result.content);
-        setTotalPages(result.totalPages);
-        setTotalElements(result.totalElements);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      })
-      .finally(() => setLoading(false));
-  }, [page, category, sourceId, sourceReady]);
-
-  function selectCategory(value: string) {
-    setLoading(true);
-    setCategory(value);
-    setPage(0);
+  function updateFilter(setter: (value: string) => void, value: string) {
+    setter(value);
+    setPage(1);
   }
 
-  function clearSource() {
-    setLoading(true);
-    setSourceId(undefined);
-    setSourceName("");
-    setPage(0);
-    window.history.replaceState(null, "", "/feed");
+  async function tagItem(item: FeedArticle, force: boolean) {
+    setBusyId(item.id);
+    try {
+      await api.tagItem(item.id, force);
+      setStatus(force ? "文章标签已重新生成" : "文章标签已生成");
+      await Promise.all([load(), loadStats()]);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "AI 标签处理失败");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function batchTag() {
+    setBatching(true);
+    try {
+      const result = await api.batchTagItems(10);
+      setStatus(`批量完成：成功 ${result.successCount}，失败 ${result.failedCount}`);
+      await Promise.all([load(), loadStats()]);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "批量处理失败");
+    } finally {
+      setBatching(false);
+    }
   }
 
   return (
     <main className="app-shell">
-      <AppHeader eyebrow="OPENRADAR / FULL STREAM" title="全量信息流" description="保留所有内容，不让算法替你隐藏世界。" />
-      <div className="system-bar"><span className="status-dot" /><span>{loading ? "正在读取" : "信息流已同步"}</span><span className="system-count">{totalElements} ITEMS</span></div>
+      <AppHeader eyebrow="OPENRADAR / AI TAGGED STREAM" title="AI 标签信息流" description="把 RSS 文章转成可筛选的结构化标签。" />
+      <div className="system-bar"><span className="status-dot" /><span>{status}</span><span className="system-count">{totalElements} ITEMS</span></div>
       <section className="feed-panel">
-        <CategoryTabs items={CONTENT_CATEGORIES} value={category} onChange={selectCategory} label="内容类别" />
-        {sourceId ? <div className="active-filter"><span>来源：{sourceName}</span><button type="button" onClick={clearSource}>清除筛选</button></div> : null}
-        <div className="feed-list">{items.map((item) => <ContentCard item={item} key={item.id} />)}</div>
+        <div className="tag-toolbar">
+          <label>主题<select value={topicTag} onChange={(event) => updateFilter(setTopicTag, event.target.value)}><option value="">全部</option>{stats.topicTags.map(({ tag, count }) => <option value={tag} key={tag}>{tag} ({count})</option>)}</select></label>
+          <label>领域<select value={domainTag} onChange={(event) => updateFilter(setDomainTag, event.target.value)}><option value="">全部</option>{stats.domainTags.map(({ tag, count }) => <option value={tag} key={tag}>{tag} ({count})</option>)}</select></label>
+          <label>意图<select value={intentTag} onChange={(event) => updateFilter(setIntentTag, event.target.value)}><option value="">全部</option>{stats.intentTags.map(({ tag, count }) => <option value={tag} key={tag}>{tag} ({count})</option>)}</select></label>
+          <label>最低重要度<select value={minImportance} onChange={(event) => { setMinImportance(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
+          <label>最低质量<select value={minQuality} onChange={(event) => { setMinQuality(Number(event.target.value)); setPage(1); }}><option value="0">不限</option>{[3,4,5].map(value => <option value={value} key={value}>{value}+</option>)}</select></label>
+        </div>
+        <button className="batch-tag-button" type="button" disabled={batching} onClick={batchTag}>{batching ? "批量处理中..." : "批量处理未打标签文章"}</button>
+        <div className="feed-list">{items.map(item => <AiFeedCard item={item} busy={busyId === item.id} onTag={(force) => void tagItem(item, force)} key={item.id} />)}</div>
+        {items.length === 0 ? <div className="empty-state">当前筛选条件下暂无 RSS 文章</div> : null}
         <nav className="pagination" aria-label="信息流分页">
-          <button disabled={loading || page === 0} onClick={() => { setLoading(true); setPage(page - 1); }}>上一页</button>
-          <span>{totalPages === 0 ? 0 : page + 1} / {totalPages}</span>
-          <button disabled={loading || page + 1 >= totalPages} onClick={() => { setLoading(true); setPage(page + 1); }}>下一页</button>
+          <button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
+          <span>{totalPages === 0 ? 0 : page} / {totalPages}</span>
+          <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>下一页</button>
         </nav>
       </section>
       <BottomNav active="feed" />
