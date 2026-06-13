@@ -104,6 +104,7 @@ export type BatchTagResult = { totalCount: number; successCount: number; failedC
 export type BatchSummaryResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
 export type Interest = { type: string; name: string; score: number; behaviorCount: number; percentage: number; analyzedAt: string };
 export type KeywordStat = { keyword: string; keywordType: string; articleCount: number; sourceCount: number; heatScore: number };
+export type TrendStat = KeywordStat & { growthRate: number };
 
 export type Opportunity = {
   id: number;
@@ -144,6 +145,8 @@ export const api = {
   analyzeInterests: () => request<Interest[]>("/radar/interests/analyze", { method: "POST" }),
   keywords: () => request<KeywordStat[]>("/radar/keywords?days=30&limit=20"),
   analyzeKeywords: () => request<KeywordStat[]>("/radar/keywords/analyze?days=30", { method: "POST" }),
+  trends: () => request<TrendStat[]>("/radar/trends?days=7&limit=20"),
+  analyzeTrends: () => request<TrendStat[]>("/radar/trends/analyze?days=7", { method: "POST" }),
   contents: (options: { page?: number; size?: number; category?: string; sourceId?: number } = {}) => {
     const params = new URLSearchParams({
       page: String(options.page ?? 0),

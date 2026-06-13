@@ -195,11 +195,17 @@
 
 ### TASK-011 趋势分析
 
-状态：TODO
+状态：DONE
 
 目标：
 
 发现增长最快领域。
+
+完成记录：
+
+* 修改文件：`backend/src/main/java/com/openradar/api/radar/trend/`、`backend/src/main/java/com/openradar/api/radar/keyword/KeywordStatResponse.java`、`frontend/src/app/page.tsx`
+* 验证结果：后端测试、前端 lint/build 通过；可比较近7天和此前7天的分类、主题与领域增长率并展示趋势
+* 风险说明：当前少于2篇文章的方向会被过滤；零基线新方向统一记为100%增长
 
 ---
 
