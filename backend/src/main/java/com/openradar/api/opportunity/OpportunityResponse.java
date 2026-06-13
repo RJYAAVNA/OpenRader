@@ -1,36 +1,32 @@
 package com.openradar.api.opportunity;
 
-import com.openradar.api.content.ContentCategory;
-
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 
 public record OpportunityResponse(
         Long id,
         String title,
         String reason,
-        ContentCategory category,
+        String category,
         String categoryLabel,
         int confidence,
         int sourceCount,
         List<OpportunitySourceResponse> sources,
         Instant createdAt
 ) {
-    static OpportunityResponse from(Opportunity opportunity) {
+    static OpportunityResponse from(OpportunitySignal signal) {
         return new OpportunityResponse(
-                opportunity.getId(),
-                opportunity.getTitle(),
-                opportunity.getReason(),
-                opportunity.getCategory(),
-                opportunity.getCategory().getLabel(),
-                opportunity.getConfidence(),
-                opportunity.getSourceCount(),
-                opportunity.getSources().stream()
+                signal.getId(),
+                signal.getTitle(),
+                signal.getDescription() + "\n建议：" + signal.getSuggestion(),
+                signal.getDomain(),
+                signal.getDomain(),
+                signal.getScore().intValue(),
+                signal.getSources().size(),
+                signal.getSources().stream()
                         .map(source -> new OpportunitySourceResponse(source.getId(), source.getName()))
-                        .sorted(Comparator.comparing(OpportunitySourceResponse::name))
                         .toList(),
-                opportunity.getCreatedAt()
+                signal.getGeneratedAt()
         );
     }
 }

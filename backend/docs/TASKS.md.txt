@@ -211,7 +211,7 @@
 
 ### TASK-012 机会发现引擎
 
-状态：TODO
+状态：DONE
 
 目标：
 
@@ -226,6 +226,12 @@ Agent赛道热度持续上升。
 * MCP
 * Agent Workflow
 * Agent Infra
+
+完成记录：
+
+* 修改文件：`backend/src/main/resources/db/migration/V11__opportunity_signals.sql`、`backend/src/main/java/com/openradar/api/opportunity/`、`backend/src/main/java/com/openradar/api/source/SourceService.java`
+* 验证结果：后端测试、前端 lint/build 与浏览器雷达首页验证通过；更新雷达会顺序刷新兴趣、关键词、趋势并生成机会信号
+* 风险说明：AI 未配置或失败时使用规则模板降级；旧 opportunity 数据表保留但应用已停止使用
 
 ---
 

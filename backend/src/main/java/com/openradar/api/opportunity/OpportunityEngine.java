@@ -1,38 +1,56 @@
 package com.openradar.api.opportunity;
 
-import com.openradar.api.content.ContentCategory;
-import com.openradar.api.content.ContentItem;
-import com.openradar.api.content.ContentRepository;
+import com.openradar.api.feed.FeedSource;
+import com.openradar.api.feed.tag.FeedItemTag;
+import com.openradar.api.feed.tag.FeedItemTagRepository;
+import com.openradar.api.radar.interest.UserInterestService;
+import com.openradar.api.radar.keyword.KeywordStatResponse;
+import com.openradar.api.radar.keyword.KeywordStatService;
+import com.openradar.api.radar.trend.TrendAnalysisService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class OpportunityEngine {
-    private static final ZoneId APP_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final ZoneId RADAR_ZONE = ZoneId.of("Asia/Shanghai");
 
-    private final ContentRepository contentRepository;
-    private final OpportunityRepository opportunityRepository;
+    private final OpportunitySignalRepository repository;
+    private final TrendAnalysisService trends;
+    private final KeywordStatService keywords;
+    private final UserInterestService interests;
+    private final FeedItemTagRepository tags;
+    private final OpportunityAiEnhancer ai;
 
-    public OpportunityEngine(ContentRepository contentRepository, OpportunityRepository opportunityRepository) {
-        this.contentRepository = contentRepository;
-        this.opportunityRepository = opportunityRepository;
+    public OpportunityEngine(
+            OpportunitySignalRepository repository,
+            TrendAnalysisService trends,
+            KeywordStatService keywords,
+            UserInterestService interests,
+            FeedItemTagRepository tags,
+            OpportunityAiEnhancer ai
+    ) {
+        this.repository = repository;
+        this.trends = trends;
+        this.keywords = keywords;
+        this.interests = interests;
+        this.tags = tags;
+        this.ai = ai;
     }
 
     @Transactional(readOnly = true)
     public List<OpportunityResponse> today() {
-        return opportunityRepository.findByCreatedAtGreaterThanEqualOrderByConfidenceDescCreatedAtDesc(startOfToday())
+        return repository.findByGeneratedAtGreaterThanEqualOrderByScoreDescGeneratedAtDesc(startOfToday())
                 .stream()
                 .map(OpportunityResponse::from)
                 .toList();
@@ -40,100 +58,96 @@ public class OpportunityEngine {
 
     @Transactional
     public List<OpportunityResponse> regenerateToday() {
-        Instant since = startOfToday();
-        opportunityRepository.deleteByCreatedAtGreaterThanEqual(since);
-        List<ContentItem> recent = contentRepository.findRecent(since);
-        List<Opportunity> opportunities = build(recent);
-        return opportunityRepository.saveAll(opportunities).stream()
-                .sorted(Comparator.comparingInt(Opportunity::getConfidence).reversed())
+        interests.analyze();
+        keywords.analyze(30);
+        List<KeywordStatResponse> candidates = trends.analyze(7);
+        repository.deleteByGeneratedAtGreaterThanEqual(startOfToday());
+
+        List<OpportunitySignal> signals = candidates.stream()
+                .filter(this::meetsThreshold)
+                .limit(8)
+                .map(this::createSignal)
+                .toList();
+
+        return repository.saveAll(signals).stream()
+                .sorted(Comparator.comparing(OpportunitySignal::getScore).reversed())
                 .map(OpportunityResponse::from)
                 .toList();
     }
 
-    private List<Opportunity> build(List<ContentItem> items) {
-        Map<String, List<ContentItem>> buckets = new LinkedHashMap<>();
-        for (ContentItem item : items) {
-            String bucket = detectBucket(item);
-            if (bucket != null) {
-                buckets.computeIfAbsent(bucket, ignored -> new ArrayList<>()).add(item);
+    private boolean meetsThreshold(KeywordStatResponse candidate) {
+        return candidate.articleCount() >= 3
+                && candidate.sourceCount() >= 2
+                && candidate.growthRate() != null
+                && candidate.growthRate().compareTo(BigDecimal.valueOf(50)) >= 0;
+    }
+
+    private OpportunitySignal createSignal(KeywordStatResponse candidate) {
+        String evidence = candidate.articleCount() + " 篇相关文章，来自 "
+                + candidate.sourceCount() + " 个独立来源，近 7 天增长 "
+                + candidate.growthRate().setScale(0, RoundingMode.HALF_UP) + "%。";
+        String suggestion = "关注 " + candidate.keyword() + " 相关产品、基础设施与落地案例。";
+
+        OpportunitySignal signal = new OpportunitySignal();
+        signal.setTitle(candidate.keyword() + " 方向正在升温");
+        signal.setDescription(evidence);
+        signal.setSuggestion(suggestion);
+        signal.setDomain(candidate.keyword());
+        signal.setEvidence(List.of(evidence));
+        signal.setScore(calculateScore(candidate));
+        signal.setSources(findSources(candidate.keyword(), candidate.keywordType()));
+
+        enhanceWithAi(signal, candidate.keyword(), evidence, suggestion);
+        return signal;
+    }
+
+    private BigDecimal calculateScore(KeywordStatResponse candidate) {
+        int score = 50
+                + candidate.articleCount() * 5
+                + candidate.sourceCount() * 5
+                + candidate.growthRate().intValue() / 10;
+        return BigDecimal.valueOf(Math.min(99, score));
+    }
+
+    private void enhanceWithAi(OpportunitySignal signal, String keyword, String evidence, String suggestion) {
+        try {
+            OpportunityAiEnhancer.Enhancement enhancement = ai.enhance(keyword, evidence, suggestion);
+            if (!enhancement.title().isBlank()) {
+                signal.setTitle(enhancement.title());
             }
-        }
-        return buckets.entrySet().stream()
-                .map(entry -> toOpportunity(entry.getKey(), entry.getValue()))
-                .sorted(Comparator.comparingInt(Opportunity::getConfidence).reversed())
-                .limit(8)
-                .toList();
-    }
-
-    private String detectBucket(ContentItem item) {
-        String text = normalize(item.getTitle() + " " + item.getContent() + " " + item.getKeywords());
-        if (containsAny(text, "agent", "workflow", "automation", "智能体", "工作流", "自动化")) {
-            return "AI工作流顾问";
-        }
-        if (containsAny(text, "shopify", "amazon", "跨境", "ecommerce", "电商")) {
-            return "跨境电商服务商";
-        }
-        if (containsAny(text, "api", "sdk", "framework", "开源", "developer")) {
-            return "开发者工具机会";
-        }
-        if (containsAny(text, "hiring", "job", "招聘", "岗位")) {
-            return "新兴岗位机会";
-        }
-        if (containsAny(text, "funding", "融资", "investment", "投资")) {
-            return "资本关注赛道";
-        }
-        if (item.getCategory() == ContentCategory.AI) {
-            return "AI应用落地机会";
-        }
-        if (item.getCategory() == ContentCategory.SAAS) {
-            return "垂直SaaS机会";
-        }
-        return null;
-    }
-
-    private Opportunity toOpportunity(String title, List<ContentItem> items) {
-        Set<String> sourceNames = items.stream()
-                .map(item -> item.getSource().getName())
-                .collect(Collectors.toSet());
-        ContentCategory category = items.stream()
-                .collect(Collectors.groupingBy(ContentItem::getCategory, Collectors.counting()))
-                .entrySet()
-                .stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
-                .orElse(ContentCategory.OTHER);
-
-        Opportunity opportunity = new Opportunity();
-        opportunity.setTitle(title);
-        opportunity.setCategory(category);
-        opportunity.setSourceCount(sourceNames.size());
-        opportunity.setSources(items.stream()
-                .map(ContentItem::getSource)
-                .collect(Collectors.toCollection(java.util.LinkedHashSet::new)));
-        opportunity.setConfidence(Math.min(95, 55 + items.size() * 8 + sourceNames.size() * 6));
-        opportunity.setReason(reason(title, items.size(), sourceNames));
-        return opportunity;
-    }
-
-    private String reason(String title, int itemCount, Set<String> sourceNames) {
-        String sources = sourceNames.stream().sorted().limit(4).collect(Collectors.joining("、"));
-        return "过去24小时内发现 " + itemCount + " 条相关信号，覆盖 " + sourceNames.size() + " 个独立来源（" + sources + "）。建议先核验需求与时效，再决定是否投入跟进。";
-    }
-
-    private boolean containsAny(String text, String... tokens) {
-        for (String token : tokens) {
-            if (text.contains(token.toLowerCase(Locale.ROOT))) {
-                return true;
+            if (!enhancement.description().isBlank()) {
+                signal.setDescription(enhancement.description());
             }
+            if (!enhancement.suggestion().isBlank()) {
+                signal.setSuggestion(enhancement.suggestion());
+            }
+        } catch (Exception ignored) {
+            // Rule-generated content is the guaranteed fallback when AI is unavailable.
         }
-        return false;
     }
 
-    private String normalize(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT);
+    private Set<FeedSource> findSources(String keyword, String keywordType) {
+        Set<FeedSource> result = new LinkedHashSet<>();
+        tags.findByTagStatusAndDeleted(FeedItemTag.SUCCESS, 0).stream()
+                .filter(tag -> itemTime(tag).isAfter(Instant.now().minus(7, ChronoUnit.DAYS)))
+                .filter(tag -> matches(tag, keyword, keywordType))
+                .forEach(tag -> result.add(tag.getSource()));
+        return result;
+    }
+
+    private Instant itemTime(FeedItemTag tag) {
+        return tag.getItem().getPublishedAt() == null ? tag.getItem().getCreatedAt() : tag.getItem().getPublishedAt();
+    }
+
+    private boolean matches(FeedItemTag tag, String keyword, String keywordType) {
+        if ("CATEGORY".equals(keywordType)) {
+            return keyword.equals(tag.getItem().getCategory());
+        }
+        List<String> values = "DOMAIN".equals(keywordType) ? tag.getDomainTags() : tag.getTopicTags();
+        return values.contains(keyword);
     }
 
     private Instant startOfToday() {
-        return LocalDate.now(APP_ZONE).atStartOfDay(APP_ZONE).toInstant();
+        return LocalDate.now(RADAR_ZONE).atStartOfDay(RADAR_ZONE).toInstant();
     }
 }

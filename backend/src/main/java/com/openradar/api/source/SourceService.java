@@ -1,7 +1,6 @@
 package com.openradar.api.source;
 
 import com.openradar.api.content.ContentRepository;
-import com.openradar.api.opportunity.OpportunityRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,12 +11,10 @@ import java.util.NoSuchElementException;
 public class SourceService {
     private final SourceRepository sourceRepository;
     private final ContentRepository contentRepository;
-    private final OpportunityRepository opportunityRepository;
 
-    public SourceService(SourceRepository sourceRepository, ContentRepository contentRepository, OpportunityRepository opportunityRepository) {
+    public SourceService(SourceRepository sourceRepository, ContentRepository contentRepository) {
         this.sourceRepository = sourceRepository;
         this.contentRepository = contentRepository;
-        this.opportunityRepository = opportunityRepository;
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +49,6 @@ public class SourceService {
     @Transactional
     public void delete(Long id) {
         Source source = getEntity(id);
-        opportunityRepository.findAllBySources_Id(id).forEach(opportunity -> opportunity.getSources().remove(source));
         contentRepository.deleteBySource(source);
         sourceRepository.delete(source);
     }
