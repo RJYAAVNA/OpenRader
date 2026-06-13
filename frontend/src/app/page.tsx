@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
-import { api, Interest, Opportunity } from "@/lib/api";
+import { api, Interest, KeywordStat, Opportunity } from "@/lib/api";
 
 function confidenceLabel(value: number) {
   if (value >= 85) return "强信号";
@@ -18,9 +18,11 @@ export default function RadarPage() {
   const [status, setStatus] = useState("正在同步雷达");
   const [expanded, setExpanded] = useState<number[]>([]);
   const [interests, setInterests] = useState<Interest[]>([]);
+  const [keywords, setKeywords] = useState<KeywordStat[]>([]);
 
   useEffect(() => {
     void api.interests().then(setInterests);
+    void api.keywords().then(setKeywords);
     void api.opportunities()
       .then((data) => { setOpportunities(data); setStatus("雷达已同步"); })
       .catch((err: unknown) => setStatus(err instanceof Error ? err.message : "加载失败"))
@@ -29,8 +31,8 @@ export default function RadarPage() {
   async function generate() {
     setLoading(true);
     try {
-      const [nextOpportunities, nextInterests] = await Promise.all([api.generateOpportunities(), api.analyzeInterests()]);
-      setOpportunities(nextOpportunities); setInterests(nextInterests); setStatus("今日雷达已更新");
+      const [nextOpportunities, nextInterests, nextKeywords] = await Promise.all([api.generateOpportunities(), api.analyzeInterests(), api.analyzeKeywords()]);
+      setOpportunities(nextOpportunities); setInterests(nextInterests); setKeywords(nextKeywords); setStatus("今日雷达已更新");
     }
     catch (err) { setStatus(err instanceof Error ? err.message : "生成失败"); }
     finally { setLoading(false); }
@@ -48,6 +50,11 @@ export default function RadarPage() {
         <div className="section-heading"><div><span className="section-index">30 DAYS / INTERESTS</span><h2>关注方向</h2></div></div>
         <div className="insight-grid">{interests.slice(0, 8).map((item) => <article className="insight-card" key={`${item.type}-${item.name}`}><span>{item.type}</span><strong>{item.name}</strong><em>{Math.round(item.percentage)}%</em></article>)}</div>
         {interests.length === 0 ? <div className="empty-state">阅读或收藏文章后，更新雷达即可生成兴趣画像</div> : null}
+      </section>
+      <section className="radar-panel">
+        <div className="section-heading"><div><span className="section-index">30 DAYS / KEYWORDS</span><h2>高频关键词</h2></div></div>
+        <div className="keyword-list">{keywords.slice(0, 12).map((item, index) => <div className="keyword-row" key={`${item.keywordType}-${item.keyword}`}><b>{String(index + 1).padStart(2, "0")}</b><strong>{item.keyword}</strong><span>{item.keywordType}</span><em>{item.articleCount} 篇 / {item.sourceCount} 源</em></div>)}</div>
+        {keywords.length === 0 ? <div className="empty-state">更新雷达后生成近 30 天关键词统计</div> : null}
       </section>
       <section className="radar-panel">
         <div className="section-heading"><div><span className="section-index">TODAY / SIGNALS</span><h2>今日机会</h2></div><button className={`scan-button ${loading ? "scanning" : ""}`} onClick={generate} disabled={loading}><span className="scan-icon" aria-hidden="true" />{loading ? "扫描中" : "更新雷达"}</button></div>

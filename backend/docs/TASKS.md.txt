@@ -179,11 +179,17 @@
 
 ### TASK-010 高频关键词分析
 
-状态：TODO
+状态：DONE
 
 目标：
 
 统计最近30天高频关键词。
+
+完成记录：
+
+* 修改文件：`backend/src/main/resources/db/migration/V10__keyword_stats.sql`、`backend/src/main/java/com/openradar/api/radar/keyword/`、`frontend/src/app/page.tsx`
+* 验证结果：后端测试、前端 lint/build 通过；可按主题、实体、领域统计近30天文章数、独立来源数与热度并展示排行
+* 风险说明：统计依赖成功 AI 标签；热度分目前采用确定性基础规则，后续可结合来源权威度调整
 
 ---
 
