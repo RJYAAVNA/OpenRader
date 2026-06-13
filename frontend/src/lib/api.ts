@@ -102,6 +102,7 @@ export type TagCount = { tag: string; count: number };
 export type TagStats = { topicTags: TagCount[]; domainTags: TagCount[]; intentTags: TagCount[] };
 export type BatchTagResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
 export type BatchSummaryResult = { totalCount: number; successCount: number; failedCount: number; skippedCount: number };
+export type Interest = { type: string; name: string; score: number; behaviorCount: number; percentage: number; analyzedAt: string };
 
 export type Opportunity = {
   id: number;
@@ -138,6 +139,8 @@ export const api = {
   deleteSource: (id: number) => request<void>(`/sources/${id}`, { method: "DELETE" }),
   generateOpportunities: () => request<Opportunity[]>("/opportunities/generate", { method: "POST" }),
   opportunities: () => request<Opportunity[]>("/opportunities/today"),
+  interests: () => request<Interest[]>("/radar/interests"),
+  analyzeInterests: () => request<Interest[]>("/radar/interests/analyze", { method: "POST" }),
   contents: (options: { page?: number; size?: number; category?: string; sourceId?: number } = {}) => {
     const params = new URLSearchParams({
       page: String(options.page ?? 0),

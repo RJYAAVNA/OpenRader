@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
-import { api, Opportunity } from "@/lib/api";
+import { api, Interest, Opportunity } from "@/lib/api";
 
 function confidenceLabel(value: number) {
   if (value >= 85) return "强信号";
@@ -17,8 +17,10 @@ export default function RadarPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("正在同步雷达");
   const [expanded, setExpanded] = useState<number[]>([]);
+  const [interests, setInterests] = useState<Interest[]>([]);
 
   useEffect(() => {
+    void api.interests().then(setInterests);
     void api.opportunities()
       .then((data) => { setOpportunities(data); setStatus("雷达已同步"); })
       .catch((err: unknown) => setStatus(err instanceof Error ? err.message : "加载失败"))
@@ -26,7 +28,10 @@ export default function RadarPage() {
   }, []);
   async function generate() {
     setLoading(true);
-    try { setOpportunities(await api.generateOpportunities()); setStatus("今日雷达已更新"); }
+    try {
+      const [nextOpportunities, nextInterests] = await Promise.all([api.generateOpportunities(), api.analyzeInterests()]);
+      setOpportunities(nextOpportunities); setInterests(nextInterests); setStatus("今日雷达已更新");
+    }
     catch (err) { setStatus(err instanceof Error ? err.message : "生成失败"); }
     finally { setLoading(false); }
   }
@@ -39,6 +44,11 @@ export default function RadarPage() {
     <main className="app-shell">
       <AppHeader eyebrow="OPENRADAR / OPPORTUNITIES" title="机会雷达" description="把多源重复信号聚合成值得关注的方向。" />
       <div className="system-bar" role="status"><span className="status-dot" /><span>{status}</span><span className="system-count">{opportunities.length} SIGNALS</span></div>
+      <section className="radar-panel">
+        <div className="section-heading"><div><span className="section-index">30 DAYS / INTERESTS</span><h2>关注方向</h2></div></div>
+        <div className="insight-grid">{interests.slice(0, 8).map((item) => <article className="insight-card" key={`${item.type}-${item.name}`}><span>{item.type}</span><strong>{item.name}</strong><em>{Math.round(item.percentage)}%</em></article>)}</div>
+        {interests.length === 0 ? <div className="empty-state">阅读或收藏文章后，更新雷达即可生成兴趣画像</div> : null}
+      </section>
       <section className="radar-panel">
         <div className="section-heading"><div><span className="section-index">TODAY / SIGNALS</span><h2>今日机会</h2></div><button className={`scan-button ${loading ? "scanning" : ""}`} onClick={generate} disabled={loading}><span className="scan-icon" aria-hidden="true" />{loading ? "扫描中" : "更新雷达"}</button></div>
         <p className="section-note">信号置信度由相关内容数量与独立来源数计算，仅表示值得关注的程度。</p>
